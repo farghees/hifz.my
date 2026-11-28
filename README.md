@@ -1,6 +1,6 @@
 # Mushaf Hifz (hifz-full)
 
-Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Original design, served for testing at `https://hifz.my/full/`.
+Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by default (same tokens as hifz.my) with an ivory/navy/gold light variant, Figtree + Amiri Quran fonts. Live at `https://hifz.my/full/`.
 
 ## Commands
 | | |
@@ -27,3 +27,12 @@ Move to the site root with `HIFZ_BASE=/ npm run build`. The server must `try_fil
 - **Setiap ayat N kali**: every ayah plays N times in total, then playback moves on (infinity stays on the current ayah).
 - **Julat A-B**: the ayah range loops N times (or forever), then playback continues past B. A range loop applies only in the chapter it was set for.
 - The per-ayah repeat button loops exactly that ayah (range A-A, forever).
+
+## Playlist ("Senarai Main")
+`src/playlist.js` (document with load / save / merge, LWW) + `src/lib/playlistLogic.js` (order, shuffle, next/prev, ended -> advance; unit tested).
+Surah-to-surah advance runs on the audio element's `ended` event (works with the screen locked), the next track metadata is prefetched, and the Media Session API
+(title, qari, generated artwork, previous/next = playlist surah) is wired. Default qari is Sa'ud ash-Shuraim (qdc id 10); saved choices are kept.
+
+## Screen wake lock
+`useWakeLock` + pure `shouldHoldWakeLock` (`src/lib/wakeLock.js`): held while audio plays or for 2 min after the last scroll/touch/key on a surah/juz/page view;
+re-acquired on `visibilitychange`; no-op where unsupported; toggle "Kekalkan skrin menyala" in settings (default on).

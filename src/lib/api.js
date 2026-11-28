@@ -67,3 +67,13 @@ export function fetchTrack(reciterId, chapter) {
     }
   }, { session: true })
 }
+
+/** Chapter audio duration in ms for one reciter (no segments -> a tiny response). */
+export function fetchDuration(reciterId, chapter) {
+  return cached(`hifz.dur.v1.${reciterId}.${chapter}`, async () => {
+    const json = await getJson(`${QDC}/reciters/${reciterId}/audio_files?chapter=${chapter}`)
+    const d = Number(json.audio_files?.[0]?.duration)
+    if (!Number.isFinite(d) || d <= 0) throw new Error('no duration')
+    return d
+  }, { session: true })
+}

@@ -4,6 +4,7 @@ import Bi from '../components/Bi.jsx'
 import BookmarkList from '../components/home/BookmarkList.jsx'
 import ContinueCard from '../components/home/ContinueCard.jsx'
 import JuzList from '../components/home/JuzList.jsx'
+import PlaylistPanel from '../components/playlist/PlaylistPanel.jsx'
 import SurahList from '../components/home/SurahList.jsx'
 import { Search } from '../components/Icons.jsx'
 import { useJuzIndex, useChapters } from '../hooks/useData.jsx'
@@ -14,6 +15,7 @@ import { normalizeSearch } from '../lib/text.js'
 const TABS = [
   { id: 'surah', ms: 'Surah', en: '114' },
   { id: 'juz', ms: 'Juz', en: '30' },
+  { id: 'playlist', ms: 'Senarai Main', en: 'Playlist' },
   { id: 'bookmarks', ms: 'Penanda', en: 'Bookmarks' },
 ]
 
@@ -76,7 +78,7 @@ export default function Home() {
               </button>
             ))}
           </div>
-          {tab !== 'bookmarks' && (
+          {(tab === 'surah' || tab === 'juz') && (
             <label className="search">
               <Search />
               <span className="visually-hidden">Cari surah atau juz</span>
@@ -89,6 +91,7 @@ export default function Home() {
           {tab === 'juz' && (juz.status === 'ok'
             ? <JuzList juzIndex={juz.data} chapters={chapters} juzNumbers={juzNumbers} />
             : juz.status === 'error' ? <p className="empty">Indeks juz tidak dapat dimuatkan. <button className="btn sm" onClick={juz.reload}>Cuba lagi</button></p> : <p className="empty">Memuatkan…</p>)}
+          {tab === 'playlist' && <PlaylistPanel />}
           {tab === 'bookmarks' && <BookmarkList />}
         </div>
       </section>

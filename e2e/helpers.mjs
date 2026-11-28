@@ -35,8 +35,16 @@ export const poll = async (fn, { timeout = 30000, every = 150, what = 'condition
 
 export const browser = await launch()
 export const consoleErrors = []
-export async function newPage({ width = 1280, height = 900, settings, routes, perm } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, permissions: perm })
+export async function newPage({ width = 1280, height = 900, settings, routes, perm, playlist, wake, colorScheme } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, permissions: perm, colorScheme })
+  if (playlist) await ctx.addInitScript((pl) => { if (!localStorage.getItem('hifz.full.playlist.v1')) localStorage.setItem('hifz.full.playlist.v1', JSON.stringify(pl)) }, playlist)
+  if (wake) await ctx.addInitScript((idle) => {
+    globalThis.__hifzWakeIdleMs = idle
+    window.__wl = { req: 0, rel: 0, sentinels: [] }
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
+      const s = { released: false, ls: [], addEventListener(t, f) { this.ls.push(f) }, async release() { if (!s.released) { s.released = true; window.__wl.rel++ } }, drop() { s.released = true; s.ls.forEach((f) => f()) } }
+      window.__wl.req++; window.__wl.sentinels.push(s); return s } } })
+  }, wake)
   await ctx.addInitScript((s) => {
     if (s && !localStorage.getItem('hifz.full.settings.v1')) localStorage.setItem('hifz.full.settings.v1', JSON.stringify(s))
     // capture <audio> instances created with `new Audio()` so tests can inspect them
@@ -56,7 +64,7 @@ export const audioState = (page) => page.evaluate(() => {
   return a ? { src: a.src, t: a.currentTime, paused: a.paused, rate: a.playbackRate, dur: a.duration } : null
 })
 export const activeAyah = (page) => page.evaluate(() => document.querySelector('.ayah.active, .mv.active')?.dataset.n ?? null)
-export const go = async (page, path) => { await page.goto(BASE + path, { waitUntil: 'networkidle' }); await page.waitForSelector('.ayah, .mv, .surah-card, .juz-card, .notfound', { timeout: 15000 }) }
+export const go = async (page, path) => { await page.goto(BASE + path, { waitUntil: 'networkidle' }); await page.waitForSelector('.ayah, .mv, .surah-card, .juz-card, .notfound, .pl, .pl-empty', { timeout: 15000 }) }
 
 // ---------- expected audio URLs straight from the API (not from the app) ----------
 export const expectUrl = async (rid, ch) => (await (await fetch(`${QDC}/reciters/${rid}/audio_files?chapter=${ch}&segments=true`)).json()).audio_files[0].audio_url

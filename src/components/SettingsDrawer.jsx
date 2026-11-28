@@ -37,7 +37,7 @@ export default function SettingsDrawer() {
       <section className="set-group">
         <h3><Bi ms="Tema" en="Theme" /></h3>
         <Segmented label="Tema" value={settings.theme} onChange={(v) => set({ theme: v })}
-          options={[{ value: 'system', label: 'Auto' }, { value: 'light', label: 'Cerah' }, { value: 'dark', label: 'Gelap' }]} />
+          options={[{ value: 'dark', label: 'Biru & emas' }, { value: 'light', label: 'Cerah' }, { value: 'system', label: 'Auto' }]} />
       </section>
 
       <section className="set-group">
@@ -48,6 +48,7 @@ export default function SettingsDrawer() {
       <section className="set-group">
         <h3><Bi ms="Main audio" en="Playback" /></h3>
         <Switch label="Ikut ayat yang dimainkan" hint="Auto-skrol / follow along" checked={settings.follow} onChange={(v) => set({ follow: v })} />
+        <Switch label="Kekalkan skrin menyala" hint="Keep screen awake while playing or reading" checked={settings.keepAwake} onChange={(v) => set({ keepAwake: v })} />
         <Switch label="Terus ke surah seterusnya" hint="Auto-advance to next surah" checked={settings.autoAdvance} onChange={(v) => set({ autoAdvance: v })} />
       </section>
 

@@ -27,8 +27,9 @@ export default async function run() {
     const { page, ctx } = await newPage()
     await go(page, '/surah/1')
     await page.getByRole('button', { name: 'Buka tetapan' }).click()
-    await page.getByRole('group', { name: 'Tema' }).getByRole('button', { name: 'Gelap' }).click()
-    assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'dark theme')
+    assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'default is the navy/gold theme')
+    await page.getByRole('group', { name: 'Tema' }).getByRole('button', { name: 'Cerah' }).click()
+    assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'light variant')
     await page.locator('.range-row input[type=range]').fill('50')
     assert((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ar-size').trim())) === '50px', 'arabic size var')
     await page.getByRole('switch', { name: /Bahasa Melayu/ }).uncheck({ force: true })
@@ -63,7 +64,7 @@ export default async function run() {
 
   await check('no horizontal scroll at 360px on home, surah, deep link, juz, page, mushaf', async () => {
     const bad = []
-    for (const [path, settings] of [['/', null], ['/surah/1', null], ['/surah/2/255', null], ['/juz/30', null], ['/page/604', null], ['/surah/36', { view: 'mushaf' }], ['/surah/1', { arabicSize: 60 }]]) {
+    for (const [path, settings] of [['/', null], ['/surah/1', null], ['/surah/2/255', null], ['/juz/30', null], ['/page/604', null], ['/surah/36', { view: 'mushaf' }], ['/surah/1', { arabicSize: 60 }], ['/playlist', null], ['/?tab=playlist', null]]) {
       const { page, ctx } = await newPage({ width: 360, height: 740, settings })
       await go(page, path)
       await page.waitForTimeout(400)
@@ -75,29 +76,38 @@ export default async function run() {
   })
 
   // =============================== screenshots ===============================
-  await check('screenshots: home + surah at 375 and 1440 (light) and dark/mushaf extras', async () => {
+  await check('screenshots: home, playlist, surah at 375 and 1440 (navy/gold) + light variant', async () => {
+    const { readdir, unlink } = await import('node:fs/promises')
+    for (const f of await readdir(SHOTS)) if (f.endsWith('.png')) await unlink(join(SHOTS, f))
+    const seed = { v: 1, updatedAt: 1, items: [18, 36, 56, 67], repeat: false, shuffle: false, starterDismissed: true }
     for (const [w, h] of [[375, 812], [1440, 900]]) {
-      const { page, ctx } = await newPage({ width: w, height: h })
+      const { page, ctx } = await newPage({ width: w, height: h, playlist: seed })
       await go(page, '/')
       await page.waitForTimeout(500)
       await page.screenshot({ path: join(SHOTS, `home-${w}.png`) })
-      await go(page, '/surah/2')
+      await go(page, '/playlist')
+      await page.waitForTimeout(1200)
+      await page.screenshot({ path: join(SHOTS, `playlist-${w}.png`) })
+      await go(page, '/surah/1')
       await page.waitForTimeout(500)
-      await page.screenshot({ path: join(SHOTS, `surah-2-${w}.png`) })
+      await page.screenshot({ path: join(SHOTS, `surah-1-${w}.png`) })
       await go(page, '/surah/2/255')
       await page.waitForTimeout(1200)
       await page.screenshot({ path: join(SHOTS, `surah-2-255-${w}.png`) })
       await ctx.close()
     }
-    const d = await newPage({ width: 1440, height: 900, settings: { theme: 'dark', view: 'mushaf' } })
+    const l = await newPage({ width: 375, height: 812, settings: { theme: 'light' } })
+    await go(l.page, '/')
+    await l.page.screenshot({ path: join(SHOTS, 'home-light-375.png') })
+    await go(l.page, '/surah/1')
+    await l.page.waitForTimeout(400)
+    await l.page.screenshot({ path: join(SHOTS, 'surah-1-light-375.png') })
+    await l.ctx.close()
+    const d = await newPage({ width: 1440, height: 900, settings: { view: 'mushaf' } })
     await go(d.page, '/surah/112')
     await d.page.waitForTimeout(500)
-    await d.page.screenshot({ path: join(SHOTS, 'mushaf-dark-1440.png') })
+    await d.page.screenshot({ path: join(SHOTS, 'mushaf-1440.png') })
     await d.ctx.close()
-    const m = await newPage({ width: 375, height: 812, settings: { theme: 'dark' } })
-    await go(m.page, '/')
-    await m.page.screenshot({ path: join(SHOTS, 'home-dark-375.png') })
-    await m.ctx.close()
   })
 
   await check('no unexpected console errors / page errors during the run', async () => {

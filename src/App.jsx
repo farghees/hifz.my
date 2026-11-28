@@ -9,10 +9,12 @@ import { ChaptersProvider, useChapters } from './hooks/useData.jsx'
 import { PlayerProvider } from './hooks/usePlayer.jsx'
 import { SettingsProvider, useSettings } from './hooks/useSettings.jsx'
 import { useShortcuts } from './hooks/useShortcuts.js'
+import { useWakeLock } from './hooks/useWakeLock.js'
 import Home from './pages/Home.jsx'
 import JuzPage from './pages/JuzPage.jsx'
 import MushafPage from './pages/MushafPage.jsx'
 import NotFound from './pages/NotFound.jsx'
+import PlaylistPage from './pages/PlaylistPage.jsx'
 import SurahPage from './pages/SurahPage.jsx'
 
 // BASE_URL is "/full/" (or "/"); react-router wants "/full" without the trailing slash.
@@ -26,6 +28,7 @@ function ScrollTop() {
 
 function Shell() {
   useShortcuts()
+  useWakeLock()
   const { chapters, status, reload } = useChapters()
   return (
     <>
@@ -39,6 +42,7 @@ function Shell() {
             <Route path="/surah/:id/:ayah" element={<SurahPage />} />
             <Route path="/juz/:n" element={<JuzPage />} />
             <Route path="/page/:n" element={<MushafPage />} />
+            <Route path="/playlist" element={<PlaylistPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         ) : status === 'error' ? (

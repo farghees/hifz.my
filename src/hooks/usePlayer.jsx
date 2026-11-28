@@ -7,14 +7,20 @@
 //    so only the progress bar and the active ayah re-render, not the whole verse list.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { fetchTrack } from '../lib/api.js'
+import { artwork } from '../lib/artwork.js'
+import { buildOrder, decideAfterEnded, positionIn, stepOrder } from '../lib/playlistLogic.js'
 import { effectiveRepeat, normalizeRepeat } from '../lib/repeat.js'
 import { freshSync, stepSync } from '../lib/sync.js'
 import { findAyahIndex, findWordIndex, indexOfAyah } from '../lib/timing.js'
 import { useChapters } from './useData.jsx'
 import { progressStore, useProgressActions } from './useProgress.js'
+import { usePlaylist } from './usePlaylist.js'
 import { useReciters } from './useReciters.js'
 import { useSettings } from './useSettings.jsx'
+import { playlistStore } from './usePlaylist.js'
 import { setLastRead } from '../progress.js'
+
+const playlistStoreGet = () => playlistStore.get()
 
 const TICK_MS = 50
 const PUBLISH_EVERY_S = 0.25
@@ -42,10 +48,13 @@ export function PlayerProvider({ children, onAutoAdvance }) {
   const { chapters } = useChapters()
   const reciters = useReciters()
   const progress = useProgressActions()
+  const playlist = usePlaylist()
 
   const [audio] = useState(() => (typeof Audio === 'undefined' ? null : new Audio()))
   const clock = useMemo(createClock, [])
   const [ui, setUi] = useState({ chapter: null, ayah: null, playing: false, loading: false, error: null, degraded: false })
+  const [plMode, setPlMode] = useState(false) // playing through the playlist ("Senarai Main")
+  const [order, setOrder] = useState([]) // play order for playlist mode (shuffled when shuffle is on)
   const [startPoint, setStartPoint] = useState(null) // where an idle "play" begins (registered by the reader)
 
   const trackRef = useRef(null) // { url, timings, chapter, reciterId }
@@ -55,8 +64,9 @@ export function PlayerProvider({ children, onAutoAdvance }) {
   const lastStart = useRef(null)
   const curAyah = useRef(null) // ayah currently shown as playing (survives a paused reciter switch)
   const timer = useRef(null)
+  const orderFresh = useRef(false)
   const S = useRef({})
-  S.current = { settings, chapters, onAutoAdvance, startPoint }
+  S.current = { settings, chapters, onAutoAdvance, startPoint, plMode, order, plRepeat: playlist.repeat }
 
   const publishAyah = useCallback((ayah) => {
     const tr = trackRef.current
@@ -150,7 +160,30 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     }
   }, [audio, publishClock, seekMs])
 
-  const playAyah = useCallback((chapter, ayah) => start(chapter, ayah, { play: true }), [start])
+  const playAyah = useCallback((chapter, ayah) => {
+    if (S.current.plMode && !S.current.order.includes(chapter)) setPlMode(false)
+    return start(chapter, ayah, { play: true })
+  }, [start])
+
+  /** "Main semua": play the playlist from `startId` (or its first / a random surah when shuffled). */
+  const playPlaylist = useCallback((startId = null) => {
+    const pl = playlistStoreGet()
+    if (!pl.items.length) return
+    const first = startId ?? (pl.shuffle ? pl.items[Math.floor(Math.random() * pl.items.length)] : pl.items[0])
+    setOrder(buildOrder(pl.items, { shuffle: pl.shuffle, current: first }))
+    orderFresh.current = true // the order above is already right; don't reshuffle in the sync effect
+    setPlMode(true)
+    S.current.plMode = true
+    return start(first, 1, { play: true })
+  }, [start])
+
+  /** Previous / next surah in the playlist order. */
+  const skipSurah = useCallback((delta) => {
+    const tr = trackRef.current
+    const { order: o, plRepeat } = S.current
+    const id = stepOrder(o, tr?.chapter, delta, plRepeat)
+    if (id != null) { S.current.onAutoAdvance?.(tr?.chapter, id); start(id, 1, { play: !audio?.paused }) }
+  }, [audio, start])
 
   /** "Repeat this ayah": loop exactly this ayah (range A..A, forever) and play it. */
   const repeatAyah = useCallback((chapter, ayah) => {
@@ -215,10 +248,11 @@ export function PlayerProvider({ children, onAutoAdvance }) {
         if (!tr) return
         const last = tr.timings.at(-1)
         if (last) progress.mark('listened', tr.chapter, last.ayah, last.ayah)
-        const nx = S.current.chapters.find((c) => c.id === tr.chapter + 1)
-        if (S.current.settings.autoAdvance && nx) {
-          S.current.onAutoAdvance?.(tr.chapter, nx.id)
-          start(nx.id, 1, { play: true })
+        // advance on the media element's own 'ended' event (works with the screen locked; no timers)
+        const d = decideAfterEnded({ playlistMode: S.current.plMode, order: S.current.order, current: tr.chapter, repeat: S.current.plRepeat, autoAdvance: S.current.settings.autoAdvance })
+        if (d.type === 'chapter') {
+          S.current.onAutoAdvance?.(tr.chapter, d.id)
+          start(d.id, 1, { play: true })
         }
       },
     }
@@ -237,6 +271,21 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     start(tr.chapter, ayah, { play: !audio.paused, reciterId: settings.reciterId })
   }, [audio, settings.reciterId, start])
 
+  // keep the play order in sync with edits to the playlist / the shuffle flag while in playlist mode
+  useEffect(() => {
+    if (!plMode) return
+    if (orderFresh.current) { orderFresh.current = false; return }
+    if (!playlist.items.length) { setPlMode(false); setOrder([]); return }
+    setOrder(buildOrder(playlist.items, { shuffle: playlist.shuffle, current: trackRef.current?.chapter ?? playlist.items[0] }))
+  }, [plMode, playlist.items, playlist.shuffle])
+
+  // warm the next surah's track metadata so the hand-over on 'ended' needs no network round trip
+  useEffect(() => {
+    if (ui.chapter == null) return
+    const nx = plMode ? stepOrder(order, ui.chapter, 1, playlist.repeat) : settings.autoAdvance && ui.chapter < 114 ? ui.chapter + 1 : null
+    if (nx != null) fetchTrack(settings.reciterId, nx).catch(() => {})
+  }, [ui.chapter, plMode, order, playlist.repeat, settings.autoAdvance, settings.reciterId])
+
   // Media Session (lock-screen / headset controls)
   useEffect(() => {
     if (!('mediaSession' in navigator) || ui.chapter == null) return
@@ -245,17 +294,18 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `${ch?.name ?? 'Surah ' + ui.chapter}${ui.ayah ? ` · ayat ${ui.ayah}` : ''}`,
-        artist: r?.name ?? 'Quran', album: 'Mushaf Hifz · hifz.my',
+        artist: r?.name ?? 'Quran', album: plMode ? 'Senarai Main · Mushaf Hifz' : 'Mushaf Hifz · hifz.my', artwork: artwork(),
       })
       navigator.mediaSession.playbackState = ui.playing ? 'playing' : 'paused'
-      const handlers = { play: toggle, pause: toggle, previoustrack: prev, nexttrack: next }
+      const handlers = { play: toggle, pause: toggle, previoustrack: plMode ? () => skipSurah(-1) : prev, nexttrack: plMode ? () => skipSurah(1) : next }
       for (const [k, f] of Object.entries(handlers)) { try { navigator.mediaSession.setActionHandler(k, f) } catch { /* unsupported */ } }
     } catch { /* ignore */ }
-  }, [ui.chapter, ui.ayah, ui.playing, chapters, reciters.list, settings.reciterId, toggle, prev, next])
+  }, [ui.chapter, ui.ayah, ui.playing, chapters, reciters.list, settings.reciterId, plMode, skipSurah, toggle, prev, next])
 
   const value = useMemo(() => ({
-    ui, audio, reciters, startPoint, setStartPoint, playAyah, repeatAyah, toggle, next, prev, seek, retry
-  }), [ui, audio, reciters, startPoint, playAyah, repeatAyah, toggle, next, prev, seek, retry])
+    ui, audio, reciters, startPoint, setStartPoint, playAyah, repeatAyah, toggle, next, prev, seek, retry,
+    plMode, playPlaylist, skipSurah, plPosition: plMode && ui.chapter != null ? positionIn(order, ui.chapter) : null,
+  }), [ui, audio, reciters, startPoint, playAyah, repeatAyah, toggle, next, prev, seek, retry, plMode, playPlaylist, skipSurah, order])
 
   return (
     <PlayerCtx.Provider value={value}>

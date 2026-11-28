@@ -8,12 +8,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'src/assets/fonts')
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
 const CSS_URL =
-  'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Hanken+Grotesk:wght@400..700&family=Amiri+Quran&display=swap'
+  'https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=Amiri+Quran&display=swap'
 // Which unicode subsets to keep per family.
 const KEEP = {
   'Amiri Quran': ['arabic', 'latin'],
-  Fraunces: ['latin', 'latin-ext'],
-  'Hanken Grotesk': ['latin', 'latin-ext'],
+  Figtree: ['latin', 'latin-ext'],
 }
 
 const css = await (await fetch(CSS_URL, { headers: { 'User-Agent': UA } })).text()
@@ -29,7 +28,7 @@ for (const [, subset, body] of blocks) {
   await writeFile(join(outDir, file), buf)
   const weight = /font-weight: ([^;]+);/.exec(body)?.[1] ?? '400'
   const range = /unicode-range: ([^;]+);/.exec(body)[1]
-  const stretch = family === 'Fraunces' ? '\n  font-variation-settings: normal;' : ''
+  const stretch = ''
   out += `@font-face {\n  font-family: '${family}';\n  font-style: normal;\n  font-weight: ${weight};\n  font-display: swap;${stretch}\n  src: url('../assets/fonts/${file}') format('woff2');\n  unicode-range: ${range};\n}\n`
   console.log('saved', file, buf.length)
 }

@@ -3,7 +3,7 @@ import { DEFAULT_REPEAT, normalizeRepeat, serializeRepeat } from '../lib/repeat.
 import { readJson, writeJson } from '../lib/storage.js'
 
 export const SETTINGS_KEY = 'hifz.full.settings.v1'
-export const DEFAULT_QARI = 7 // Mishari Rashid al-`Afasy (Murattal), qdc id
+export const DEFAULT_QARI = 10 // Sa'ud ash-Shuraim (Murattal), qdc id
 export const SPEEDS = [0.75, 1, 1.25]
 
 export const DEFAULTS = {
@@ -11,12 +11,13 @@ export const DEFAULTS = {
   showMs: true,
   showEn: true,
   view: 'verse', // 'verse' | 'mushaf'
-  theme: 'system', // 'system' | 'light' | 'dark'
+  theme: 'dark', // 'dark' (navy + gold, default) | 'light' | 'system'
   reciterId: DEFAULT_QARI,
   speed: 1,
   repeat: DEFAULT_REPEAT,
   autoAdvance: false,
   follow: true,
+  keepAwake: true, // Screen Wake Lock while playing / reading
 }
 
 function load() {
@@ -26,7 +27,7 @@ function load() {
   s.arabicSize = Math.min(64, Math.max(22, Number(s.arabicSize) || DEFAULTS.arabicSize))
   if (!SPEEDS.includes(s.speed)) s.speed = 1
   if (!['verse', 'mushaf'].includes(s.view)) s.view = 'verse'
-  if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'system'
+  if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'dark'
   return s
 }
 
@@ -44,7 +45,7 @@ export function SettingsProvider({ children }) {
     const apply = () => {
       const t = settings.theme === 'system' ? (mq?.matches ? 'dark' : 'light') : settings.theme
       document.documentElement.dataset.theme = t
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0d1a15' : '#f4ecd9')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0a1020' : '#f7f3e8')
     }
     apply()
     mq?.addEventListener?.('change', apply)

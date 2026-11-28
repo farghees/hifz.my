@@ -10,7 +10,9 @@ export default function Header() {
   const [jump, setJump] = useState(false)
   const { pathname, search } = useLocation()
   const onHome = pathname === '/'
-  const juzTab = onHome && new URLSearchParams(search).get('tab') === 'juz'
+  const tabParam = onHome ? new URLSearchParams(search).get('tab') : null
+  const juzTab = tabParam === 'juz'
+  const surahTab = onHome && (!tabParam || tabParam === 'surah')
   return (
     <header className="site-header">
       <div className="header-in">
@@ -22,8 +24,9 @@ export default function Header() {
           </span>
         </Link>
         <nav className="header-nav" aria-label="Utama">
-          <Link to="/" className={onHome && !juzTab ? 'active' : ''} aria-current={onHome && !juzTab ? 'page' : undefined}>Surah</Link>
+          <Link to="/" className={surahTab ? 'active' : ''} aria-current={surahTab ? 'page' : undefined}>Surah</Link>
           <Link to="/?tab=juz" className={juzTab ? 'active' : ''} aria-current={juzTab ? 'page' : undefined}>Juz</Link>
+          <Link to="/playlist" className={pathname === '/playlist' ? 'active' : ''} aria-current={pathname === '/playlist' ? 'page' : undefined}>Senarai</Link>
         </nav>
         <div className="header-actions">
           <button className="btn google sm" disabled aria-disabled="true" aria-label="Log masuk dengan Google (akan datang)" title="Log masuk dengan Google (akan datang)">

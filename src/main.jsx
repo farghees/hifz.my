@@ -8,5 +8,6 @@ import './styles/controls.css'
 import './styles/home.css'
 import './styles/reader.css'
 import './styles/player.css'
+import './styles/playlist.css'
 
 createRoot(document.getElementById('root')).render(<App />)

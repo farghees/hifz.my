@@ -1,8 +1,8 @@
 /* Design tokens. Direction: "Kertas & Zamrud" — warm songket-paper, deep emerald ink,
    a single saffron-gold accent used semantically (current ayah, bookmarks, ornaments). */
 :root {
-  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  --font-ui: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-ar: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif;
 
   --text-xs: 0.75rem;
@@ -29,56 +29,70 @@
 }
 
 :root,
-:root[data-theme='light'] {
-  color-scheme: light;
-  --paper: #f4ecd9;
-  --paper-2: #ebe1c7;
-  --surface: #fbf6e8;
-  --surface-hi: #fffdf5;
-  --ink: #12312a;
-  --ink-2: #364c43;
-  --muted: #55665d;
-  --line: #d6c9a8;
-  --line-soft: #e5dabc;
-  --accent: #1a5a46;        /* emerald: links, primary actions */
-  --accent-ink: #f8f3e4;    /* text on accent */
-  --accent-soft: #dde9d6;
-  --gold: #7a5008;          /* text-safe gold */
-  --gold-fill: #c9962f;     /* ornament gold */
-  --gold-soft: #f0e0b0;
-  --wash: #e4ecd3;          /* current-ayah wash */
-  --danger: #9a3322;
-  --shadow-1: 0 1px 0 rgba(60, 45, 10, 0.06), 0 6px 16px -8px rgba(60, 45, 10, 0.22);
-  --shadow-2: 0 2px 0 rgba(60, 45, 10, 0.05), 0 18px 40px -18px rgba(40, 30, 5, 0.45);
-  --hero-bg: #12362b;
-  --hero-ink: #f4ecd9;
-  --grain-opacity: 0.07;
-}
-
 :root[data-theme='dark'] {
+  /* DEFAULT: hifz.my navy + gold (tokens from hifz-react/src/styles.css) */
   color-scheme: dark;
-  --paper: #0d1a15;
-  --paper-2: #08120e;
-  --surface: #14251e;
-  --surface-hi: #1a2f26;
-  --ink: #efe6cc;
-  --ink-2: #d2cbb1;
-  --muted: #a3b5a9;
-  --line: #2a433a;
-  --line-soft: #1f352d;
-  --accent: #76d3a4;
-  --accent-ink: #0c1f17;
-  --accent-soft: #1b3a2e;
-  --gold: #e3b95c;
-  --gold-fill: #d9a843;
-  --gold-soft: #3a3115;
-  --wash: #1b372c;
-  --danger: #f0907c;
+  --paper: #0a1020;        /* --bg */
+  --paper-2: #0f1830;      /* --bg2 */
+  --surface: #111b33;      /* --panel */
+  --surface-hi: #18264a;   /* --panel2 */
+  --ink: #eef0f6;          /* --text */
+  --ink-2: #cdd3e6;
+  --muted: #9aa6c4;
+  --line: #243459;
+  --line-soft: #1b2848;
+  --accent: #e0b862;       /* gold: primary actions, links */
+  --accent-ink: #1a1405;   /* text on gold */
+  --accent-soft: #1d2b52;
+  --gold: #e0b862;
+  --gold2: #f3d58d;
+  --gold-fill: #e0b862;
+  --gold-soft: #2b2a3d;
+  --ok: #8fd9a8;           /* memorised / done */
+  --ok-ink: #06210f;
+  --wash: #16244a;         /* current-ayah wash */
+  --focus: #f3d58d;
+  --danger: #ff9f8f;
   --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 18px -10px rgba(0, 0, 0, 0.7);
   --shadow-2: 0 2px 0 rgba(0, 0, 0, 0.4), 0 22px 44px -16px rgba(0, 0, 0, 0.85);
-  --hero-bg: #0a2219;
-  --hero-ink: #efe6cc;
-  --grain-opacity: 0.05;
+  --hero-bg: linear-gradient(150deg, #18264a 0%, #111b33 55%, #0f1830 100%);
+  --hero-ink: #eef0f6;
+  --hero-gold: #e0b862;
+  --scrim: #04070f;
+  --grain-opacity: 0.06;
+}
+
+:root[data-theme='light'] {
+  /* Same family: ivory paper, navy ink, gold accents */
+  color-scheme: light;
+  --paper: #f7f3e8;
+  --paper-2: #ede7d4;
+  --surface: #fffdf6;
+  --surface-hi: #ffffff;
+  --ink: #0e1a38;
+  --ink-2: #2d3b63;
+  --muted: #4c5879;
+  --line: #d8cfb5;
+  --line-soft: #e6dfc9;
+  --accent: #16254d;       /* navy: primary actions, links */
+  --accent-ink: #f7f3e8;
+  --accent-soft: #e4e7f3;
+  --gold: #7a5608;         /* text-safe gold */
+  --gold2: #8a6209;
+  --gold-fill: #c99a2e;    /* ornament / bars */
+  --gold-soft: #f4e8bf;
+  --ok: #1d6b3f;
+  --ok-ink: #ffffff;
+  --wash: #f4ecc9;
+  --focus: #16254d;
+  --danger: #9a3322;
+  --shadow-1: 0 1px 0 rgba(14, 26, 56, 0.06), 0 6px 16px -8px rgba(14, 26, 56, 0.28);
+  --shadow-2: 0 2px 0 rgba(14, 26, 56, 0.05), 0 18px 40px -18px rgba(14, 26, 56, 0.5);
+  --hero-bg: linear-gradient(150deg, #1b2c5a 0%, #121e40 60%, #0e1830 100%);
+  --hero-ink: #f4efe0;
+  --hero-gold: #e0b862;
+  --scrim: #060a18;
+  --grain-opacity: 0.07;
 }
 
 @media (min-width: 720px) { :root { --gutter: 28px; --header-h: 68px; } }

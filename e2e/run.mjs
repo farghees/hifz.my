@@ -5,10 +5,12 @@
 import { browser, results, t0 } from './helpers.mjs'
 import audio from './suite-audio.mjs'
 import misc from './suite-misc.mjs'
+import r2 from './suite-r2.mjs'
 import statics from './suite-static.mjs'
 
 await statics()
 await audio()
+await r2()
 await misc()
 
 await browser.close()

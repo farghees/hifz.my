@@ -9,7 +9,7 @@
 .header-nav { display: none; margin-left: var(--space-4); gap: 4px; }
 .header-nav a { padding: 8px 14px; border-radius: var(--r-pill); text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: var(--text-sm); transition: background var(--dur-fast), color var(--dur-fast); }
 .header-nav a:hover { background: var(--accent-soft); color: var(--ink); }
-.header-nav a.active { background: var(--ink); color: var(--paper); }
+.header-nav a.active { background: var(--accent); color: var(--accent-ink); }
 .header-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .g-full, .g-short { display: none; }
 @media (min-width: 560px) { .brand-text small { display: block; } .g-glyph { display: none; } .g-short { display: inline; } }
@@ -27,7 +27,7 @@
 .site-footer a { font-weight: 600; }
 
 /* modal / drawer */
-.modal-wrap { position: fixed; inset: 0; z-index: 80; background: color-mix(in srgb, #06110c 55%, transparent); display: flex; backdrop-filter: blur(2px); animation: fade var(--dur) var(--ease); }
+.modal-wrap { position: fixed; inset: 0; z-index: 80; background: color-mix(in srgb, var(--scrim) 62%, transparent); display: flex; backdrop-filter: blur(2px); animation: fade var(--dur) var(--ease); }
 .modal { background: var(--surface-hi); color: var(--ink); display: flex; flex-direction: column; max-height: 100%; box-shadow: var(--shadow-2); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
 .modal-head h2 { font-size: 1.25rem; }
