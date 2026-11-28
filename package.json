@@ -10,7 +10,8 @@
     "test": "vitest run",
     "fetch-data": "node scripts/fetch-data.mjs",
     "fetch-fonts": "node scripts/fetch-fonts.mjs",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "gen-word-segmentation": "node scripts/gen-word-segmentation.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

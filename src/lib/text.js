@@ -1,16 +1,18 @@
+import { foldMarks } from './wordFold.js'
+import { JOINED_WORDS } from './joinedWords.js'
+
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 export const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d])
 
-// Standalone Quranic annotation marks (waqf signs etc.) that the text API puts between spaces
-// but the word-level audio segments do not count as words.
-const MARK_ONLY = /^[ؕ-ؚۖ-ۜ۞-۪ۤۧۨ-ۭ‌-‏]+$/
+const JOINED = new Set(JOINED_WORDS)
 
-/** Split an Uthmani verse into words, folding stand-alone pause marks into the preceding word. */
+/** Split an Uthmani verse into words the way quran.com counts them (signs folded in, spaced pairs joined). */
 export function splitWords(arabic = '') {
   const out = []
-  for (const token of arabic.split(/\s+/).filter(Boolean)) {
-    if (MARK_ONLY.test(token) && out.length) out[out.length - 1] += ` ${token}`
-    else out.push(token)
+  for (const word of foldMarks(arabic)) {
+    const prev = out[out.length - 1]
+    if (prev !== undefined && JOINED.has(`${prev} ${word}`)) out[out.length - 1] = `${prev} ${word}`
+    else out.push(word)
   }
   return out
 }
