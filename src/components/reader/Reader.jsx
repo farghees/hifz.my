@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useChapters, useBlocks } from '../../hooks/useData.jsx'
 import { usePlayer } from '../../hooks/usePlayer.jsx'
 import { useProgress, useProgressActions } from '../../hooks/useProgress.js'
-import { useFollowScroll, useReadTracking, useScrollToTarget } from '../../hooks/useReaderEffects.js'
+import { sliceBlocks } from '../../lib/indexes.js'
+import { useFollowScroll, useProgressiveCount, useReadTracking, useScrollToTarget } from '../../hooks/useReaderEffects.js'
 import { useSettings } from '../../hooks/useSettings.jsx'
 import { hasInRanges } from '../../lib/ranges.js'
 import { formatCopy } from '../../lib/text.js'
@@ -39,8 +40,12 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
     return () => setStartPoint(null)
   }, [first?.s, first?.f, target?.s, target?.n, setStartPoint]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const total = useMemo(() => blocks.reduce((sum, b) => sum + b.verses.length, 0), [blocks])
+  const count = useProgressiveCount(total, `${kind}:${id}:${settings.view}`, Boolean(target))
+  const shown = useMemo(() => sliceBlocks(blocks, count), [blocks, count])
+
   useScrollToTarget(target, ready, `${kind}:${id}:${settings.view}`)
-  useReadTracking(listRef, [ready, kind, id, settings.view])
+  useReadTracking(listRef, [ready, kind, id, settings.view, count])
   useFollowScroll(ui.chapter, ui.ayah, settings.follow && ui.playing)
 
   const byKey = useMemo(() => {
@@ -84,7 +89,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
 
       {ready && (
         <div ref={listRef} className={'reader-body ' + (verseMode ? 'is-verse' : 'is-mushaf')}>
-          {verseMode ? blocks.map((b) => {
+          {verseMode ? shown.map((b) => {
             const ch = chapters.find((c) => c.id === b.s)
             const memRanges = progress.surahs[b.s]?.memorised ?? []
             return (
@@ -102,7 +107,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
                 </div>
               </section>
             )
-          }) : <MushafFlow blocks={blocks} chapters={chapters} active={activeKey} onPlay={actions.play} showHeadings={kind !== 'surah'} />}
+          }) : <MushafFlow blocks={shown} chapters={chapters} active={activeKey} onPlay={actions.play} showHeadings={kind !== 'surah'} />}
         </div>
       )}
       {pager && <ReaderPager {...pager} />}

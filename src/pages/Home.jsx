@@ -26,11 +26,10 @@ export default function Home() {
   const juz = useJuzIndex()
 
   const update = (patch) => {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev) // functional form: never works from a stale snapshot
-      for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k)
-      return next
-    }, { replace: true })
+    // start from the live URL, not a render snapshot (router state can lag a frame behind history)
+    const next = new URLSearchParams(window.location.search)
+    for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k)
+    setParams(next, { replace: true })
   }
 
   const onTabKey = (e) => {

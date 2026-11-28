@@ -7,7 +7,8 @@
 //    so only the progress bar and the active ayah re-render, not the whole verse list.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { fetchTrack } from '../lib/api.js'
-import { effectiveRepeat, nextOnEnd, normalizeRepeat } from '../lib/repeat.js'
+import { effectiveRepeat, normalizeRepeat } from '../lib/repeat.js'
+import { freshSync, stepSync } from '../lib/sync.js'
 import { findAyahIndex, findWordIndex, indexOfAyah } from '../lib/timing.js'
 import { useChapters } from './useData.jsx'
 import { progressStore, useProgressActions } from './useProgress.js'
@@ -17,10 +18,7 @@ import { setLastRead } from '../progress.js'
 
 const TICK_MS = 50
 const PUBLISH_EVERY_S = 0.25
-const SEEK_TOL_MS = 40 // an mp3 seek can land a few ms before the requested time; don't flip to the previous ayah
 const RESTART_AFTER_MS = 2500 // "previous" restarts the ayah if it has been playing longer than this
-
-const freshSync = () => ({ idx: null, handled: null, expected: null, plays: 0, lastT: 0 })
 
 function createClock() {
   let s = { t: 0, dur: 0, word: 0, wordMax: 0 }
@@ -84,38 +82,20 @@ export function PlayerProvider({ children, onAutoAdvance }) {
 
   const seekMs = useCallback((ms) => { audio.currentTime = ms / 1000 }, [audio])
 
-  // Current ayah is ALWAYS derived from time. `handled` marks the ayah whose end we already
-  // processed, `expected` the ayah we anticipate next (so a natural advance keeps range-loop
-  // counters while a user seek resets them). This stays correct when ayah windows have gaps.
+  // The decision logic lives in lib/sync.js (pure + unit tested); this only applies its effects.
   const tick = useCallback(() => {
     const tr = trackRef.current
     if (!audio || !tr) return
     if (!tr.timings.length) { publishClock(); return }
-    const tMs = audio.currentTime * 1000
-    const s = sync.current
-    if (tMs < s.lastT - 200) s.handled = null // user dragged backwards: arm the boundary again
-    s.lastT = tMs
-    const idxT = findAyahIndex(tr.timings, tMs + SEEK_TOL_MS)
-    if (idxT !== s.idx) {
-      if (idxT !== s.expected) s.plays = 0
-      s.idx = idxT; s.handled = null; s.expected = null
-      if (idxT >= 0) publishAyah(tr.timings[idxT].ayah)
+    const rep = effectiveRepeat(normalizeRepeat(S.current.settings.repeat), tr.chapter)
+    const { state, effects } = stepSync(sync.current, audio.currentTime * 1000, tr.timings, rep, audio.playbackRate || 1)
+    sync.current = state
+    for (const e of effects) {
+      if (e.type === 'seek') seekMs(e.ms)
+      else if (e.type === 'ayah') publishAyah(e.ayah)
+      else if (e.type === 'listened') progress.mark('listened', tr.chapter, e.ayah, e.ayah)
     }
-    const cur = s.idx >= 0 ? tr.timings[s.idx] : null
-    if (cur && s.handled !== s.idx && tMs >= cur.to - 80 * (audio.playbackRate || 1)) {
-      s.handled = s.idx
-      const rep = effectiveRepeat(normalizeRepeat(S.current.settings.repeat), tr.chapter)
-      const act = nextOnEnd({ index: s.idx, plays: s.plays }, rep, tr.timings.map((x) => x.ayah))
-      progress.mark('listened', tr.chapter, cur.ayah, cur.ayah)
-      s.plays = act.plays
-      if (act.action === 'replay' || act.action === 'goto') {
-        s.idx = act.index; s.handled = null; s.expected = null
-        seekMs(tr.timings[act.index].from)
-        publishAyah(tr.timings[act.index].ayah)
-      } else if (act.action === 'next') s.expected = act.index
-      // 'end': last ayah finished -> the file's own 'ended' event takes over
-    }
-    publishClock()
+    publishClock(effects.length > 0)
   }, [audio, publishAyah, publishClock, progress, seekMs])
 
   const startTick = useCallback(() => { if (!timer.current) timer.current = setInterval(tick, TICK_MS) }, [tick])
@@ -139,7 +119,8 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     trackRef.current = tr
     sync.current = freshSync()
     const idx = Math.max(0, indexOfAyah(tr.timings, ayah))
-    const startMs = tr.timings.length ? tr.timings[idx].from : 0
+    // the first ayah starts at 0 so the bismillah / ta'awwuz that precedes it in the file is heard
+    const startMs = tr.timings.length && idx > 0 ? tr.timings[idx].from : 0
     audio.playbackRate = S.current.settings.speed
     if (loadedUrl.current !== tr.url) {
       loadedUrl.current = tr.url

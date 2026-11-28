@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ayahCount, clampInt, describeRanges, parseAyahRef, rangesForJuz, rangesForPage, rangesForSurah, surahsInRanges, TOTAL_AYAHS } from './indexes.js'
+import { ayahCount, clampInt, sliceBlocks, describeRanges, parseAyahRef, rangesForJuz, rangesForPage, rangesForSurah, surahsInRanges, TOTAL_AYAHS } from './indexes.js'
 import { formatCopy, normalizeSearch, splitWords, toArabicDigits } from './text.js'
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../../public/data/${f}`, import.meta.url), 'utf8'))
@@ -46,6 +46,16 @@ describe('parseAyahRef / clampInt', () => {
     expect(clampInt('700', 1, 604)).toBe(604)
     expect(clampInt('-3', 1, 604)).toBe(1)
     expect(clampInt('x', 1, 604)).toBe(1)
+  })
+})
+
+describe('sliceBlocks (progressive rendering)', () => {
+  const blocks = [{ s: 1, f: 1, t: 3, verses: [{ n: 1 }, { n: 2 }, { n: 3 }] }, { s: 2, f: 1, t: 2, verses: [{ n: 1 }, { n: 2 }] }]
+  it('truncates across block boundaries and drops empty blocks', () => {
+    expect(sliceBlocks(blocks, 2)).toEqual([{ s: 1, f: 1, t: 3, verses: [{ n: 1 }, { n: 2 }] }])
+    expect(sliceBlocks(blocks, 4).map((b) => b.verses.length)).toEqual([3, 1])
+    expect(sliceBlocks(blocks, 99)).toEqual(blocks)
+    expect(sliceBlocks(blocks, 0)).toEqual([])
   })
 })
 

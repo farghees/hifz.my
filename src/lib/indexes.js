@@ -44,3 +44,15 @@ export const surahsInRanges = (ranges) => [...new Set(ranges.map((r) => r.s))]
 export const neighbourChapter = (chapters, id, delta) => chapters.find((c) => c.id === id + delta) ?? null
 
 export const hasRevealedBismillahHeader = (ch) => ch.id !== 1 && ch.id !== 9
+
+/** First `count` verses across blocks [{ s, f, t, verses }] (blocks that end up empty are dropped). */
+export function sliceBlocks(blocks, count) {
+  const out = []
+  let left = count
+  for (const b of blocks) {
+    if (left <= 0) break
+    out.push(b.verses.length <= left ? b : { ...b, verses: b.verses.slice(0, left) })
+    left -= b.verses.length
+  }
+  return out
+}
