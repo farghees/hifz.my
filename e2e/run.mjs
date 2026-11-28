@@ -3,6 +3,7 @@
 // Suites run one after another (audio timing checks must not compete for CPU/network).
 // E2E_ONLY="regex" runs only the checks whose name matches.
 import { browser, results, t0 } from './helpers.mjs'
+import arfont from './suite-arfont.mjs'
 import audio from './suite-audio.mjs'
 import excerpt from './suite-excerpt.mjs'
 import misc from './suite-misc.mjs'
@@ -10,6 +11,7 @@ import r2 from './suite-r2.mjs'
 import statics from './suite-static.mjs'
 
 await statics()
+await arfont()
 await audio()
 await r2()
 await excerpt()

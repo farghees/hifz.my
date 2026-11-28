@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
+import { splitQpc } from '../src/lib/qpc.js'
 import { AFASY, ROOT, SHOTS, activeAyah, assert, audioState, browser, check, consoleErrors, expectUrl, go, newPage, poll } from './helpers.mjs'
 
 export default async function run() {
@@ -45,7 +46,8 @@ export default async function run() {
     await go(page, '/surah/1')
     await page.getByText(/Senarai qari tidak dapat dimuatkan/).first().waitFor({ timeout: 15000 })
     const first = page.locator('#a-1-2')
-    assert((await first.locator('.ar').innerText()).includes('ٱلْحَمْدُ'), 'arabic still there')
+    const v2 = JSON.parse(await readFile(join(ROOT, 'public/data/surah/1.json'), 'utf8')).verses[1]
+    assert((await first.locator('.ar').innerText()).includes(splitQpc(v2.q).body), 'arabic still there')
     assert((await first.locator('.tr-ms').innerText()).includes('puji'), 'malay still there')
     assert((await first.locator('.tr-en').innerText()).includes('praise'), 'english still there')
     await page.screenshot({ path: join(SHOTS, 'reciter-api-down-1280.png') })

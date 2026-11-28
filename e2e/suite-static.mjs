@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
+import { splitQpc } from '../src/lib/qpc.js'
 import { waitCount, AFASY, ROOT, SHOTS, activeAyah, assert, audioState, browser, check, consoleErrors, expectUrl, go, newPage, poll } from './helpers.mjs'
 
 export default async function run() {
@@ -39,7 +40,8 @@ export default async function run() {
     assert((await page.locator('.ayah').count()) === 7, '7 ayat')
     assert((await page.locator('.bismillah').count()) === 0, 'Al-Fatihah must not get a bismillah header')
     const first = page.locator('#a-1-1')
-    assert((await first.locator('.ar').innerText()).includes('بِسْمِ'), 'arabic')
+    const fatiha1 = JSON.parse(await readFile(join(ROOT, 'public/data/surah/1.json'), 'utf8')).verses[0]
+    assert((await first.locator('.ar').innerText()).includes(splitQpc(fatiha1.q).body), 'arabic (text_qpc_hafs body, the default Uthmani font)')
     assert((await first.locator('.tr-ms').innerText()).includes('Dengan nama Allah'), 'malay')
     assert((await first.locator('.tr-en').innerText()).includes('In the name of'), 'english')
     assert(!/<|foot_note/.test(await first.innerText()), 'no html leftovers')
@@ -68,7 +70,7 @@ export default async function run() {
     assert(box.top >= box.hh - 2 && box.top < box.h * 0.6, `ayah top at ${box.top}, viewport ${box.h}`)
     const el = page.locator('#a-2-255')
     const data = JSON.parse(await readFile(join(ROOT, 'public/data/surah/2.json'), 'utf8')).verses[254]
-    assert((await el.locator('.ar').innerText()) === data.a, 'arabic text of 2:255 equals the data')
+    assert((await el.locator('.ar').innerText()) === data.q, 'arabic text of 2:255 equals the stored text_qpc_hafs (words + NBSP + medallion digits)')
     assert((await el.locator('.tr-ms').innerText()).includes('Allah, tiada Tuhan'), 'malay')
     assert((await el.locator('.tr-en').innerText()).includes('Allāh'), 'english')
     await ctx.close()
@@ -95,7 +97,7 @@ export default async function run() {
     assert((await page.locator('.tr').count()) === 0, 'no translations in mushaf mode')
     const seps = await page.locator('.page-sep').count()
     assert(seps >= 47 && seps <= 49, `expected ~48 page separators, got ${seps}`)
-    assert((await page.locator('.end-mark').first().innerText()).startsWith('۝'), 'end marker char')
+    assert((await page.locator('.end-mark').first().innerText()) === '١', 'end marker is the Arabic-Indic digits only (UthmanicHafs draws the medallion; a leading ۝ would double it)')
     await ctx.close()
   })
 }

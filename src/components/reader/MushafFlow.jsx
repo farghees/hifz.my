@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
-import { toArabicDigits } from '../../lib/text.js'
+import { useSettings } from '../../hooks/useSettings.jsx'
+import { endMark, verseArabic } from '../../lib/arabicText.js'
 import LiveWords from './LiveWords.jsx'
 import SurahHeading, { Bismillah } from './SurahHeading.jsx'
 
@@ -8,6 +9,7 @@ import SurahHeading, { Bismillah } from './SurahHeading.jsx'
  * Surah headings/bismillah interrupt the flow exactly where a surah begins.
  */
 export default function MushafFlow({ blocks, chapters, active, onPlay, showHeadings }) {
+  const { settings } = useSettings()
   const out = []
   let page = null
   let juz = null
@@ -34,10 +36,11 @@ export default function MushafFlow({ blocks, chapters, active, onPlay, showHeadi
       }
       if (!run) run = { key: `r-${b.s}-${v.n}`, items: [] }
       const on = active === `${b.s}:${v.n}`
+      const { text, field } = verseArabic(v, settings.arabicFont)
       run.items.push(
         <span key={v.n} id={`a-${b.s}-${v.n}`} data-s={b.s} data-n={v.n} className={'mv' + (on ? ' active' : '')} onClick={() => onPlay(b.s, v.n)}>
-          {on ? <LiveWords text={v.a} /> : v.a}{' '}
-          <button className="end-mark" onClick={(e) => { e.stopPropagation(); onPlay(b.s, v.n) }} aria-label={`Main dari ayat ${v.n}`}>{'۝' + toArabicDigits(v.n)}</button>{' '}
+          {on ? <LiveWords text={text} field={field} /> : text}{' '}
+          <button className="end-mark" onClick={(e) => { e.stopPropagation(); onPlay(b.s, v.n) }} aria-label={`Main dari ayat ${v.n}`}>{endMark(v.n, field)}</button>{' '}
         </span>,
       )
     }

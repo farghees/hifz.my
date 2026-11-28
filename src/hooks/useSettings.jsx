@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { DEFAULT_ARABIC_FONT, normalizeArabicFont } from '../lib/arabicText.js'
 import { DEFAULT_REPEAT, normalizeRepeat, serializeRepeat } from '../lib/repeat.js'
 import { readJson, writeJson } from '../lib/storage.js'
 
@@ -8,6 +9,7 @@ export const SPEEDS = [0.75, 1, 1.25]
 
 export const DEFAULTS = {
   arabicSize: 34, // px
+  arabicFont: DEFAULT_ARABIC_FONT, // 'uthmani' (KFGQPC UthmanicHafs, as quran.com) | 'amiri' (Amiri Quran)
   showMs: true,
   showEn: true,
   view: 'verse', // 'verse' | 'mushaf'
@@ -24,6 +26,7 @@ function load() {
   const raw = readJson(SETTINGS_KEY, {})
   const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) }
   s.repeat = normalizeRepeat(s.repeat)
+  s.arabicFont = normalizeArabicFont(s.arabicFont)
   s.arabicSize = Math.min(64, Math.max(22, Number(s.arabicSize) || DEFAULTS.arabicSize))
   if (!SPEEDS.includes(s.speed)) s.speed = 1
   if (!['verse', 'mushaf'].includes(s.view)) s.view = 'verse'
@@ -51,6 +54,9 @@ export function SettingsProvider({ children }) {
     mq?.addEventListener?.('change', apply)
     return () => mq?.removeEventListener?.('change', apply)
   }, [settings.theme])
+
+  // Arabic font -> <html data-arfont>; tokens.css maps it to --font-quran (the Quran text: verses, mushaf runs, Bismillah)
+  useEffect(() => { document.documentElement.dataset.arfont = settings.arabicFont }, [settings.arabicFont])
 
   // Arabic size is a CSS variable so changing it never re-renders the verse list
   useEffect(() => { document.documentElement.style.setProperty('--ar-size', `${settings.arabicSize}px`) }, [settings.arabicSize])

@@ -8,8 +8,11 @@ import PlaylistPanel from '../components/playlist/PlaylistPanel.jsx'
 import SurahList from '../components/home/SurahList.jsx'
 import { Search } from '../components/Icons.jsx'
 import { useJuzIndex, useChapters } from '../hooks/useData.jsx'
+import { useSettings } from '../hooks/useSettings.jsx'
 import { useTitle } from '../hooks/useTitle.js'
+import { pickText } from '../lib/arabicText.js'
 import { describeRanges } from '../lib/indexes.js'
+import { BISMILLAH } from '../lib/sampleText.js'
 import { normalizeSearch } from '../lib/text.js'
 
 const TABS = [
@@ -21,6 +24,7 @@ const TABS = [
 
 export default function Home() {
   useTitle('Baca, dengar & hafal')
+  const { settings } = useSettings()
   const { chapters } = useChapters()
   const [params, setParams] = useSearchParams()
   const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'surah'
@@ -62,7 +66,7 @@ export default function Home() {
           <p className="eyebrow">Mushaf Hifz · Al-Quran penuh</p>
           <h1 id="hero-title">Baca, dengar &amp; hafal <em>Al-Quran</em></h1>
           <p className="lead">114 surah dengan terjemahan Melayu &amp; English, empat belas qari, dan ulangan ayat untuk menghafal.</p>
-          <p className="hero-ar" lang="ar" dir="rtl" aria-hidden="true">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</p>
+          <p className="hero-ar" lang="ar" dir="rtl" aria-hidden="true">{pickText(BISMILLAH, settings.arabicFont)}</p>
           <div className="pucuk" aria-hidden="true" />
         </div>
         <ContinueCard />

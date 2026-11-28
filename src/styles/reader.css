@@ -67,8 +67,10 @@
 .act:active { transform: scale(0.9); }
 .act.on { color: var(--gold); background: var(--gold-soft); }
 .ar { font-size: var(--ar-size); line-height: 2.05; text-align: right; word-spacing: 0.06em; margin-bottom: var(--space-3); overflow-wrap: anywhere; }
+.ar .w.glues { padding-inline-end: 0; } .ar .w.glued { padding-inline-start: 0; } /* parts of one written word: no gap */
 .ar .w { border-radius: 8px; padding: 0 2px; transition: background var(--dur-fast), color var(--dur-fast); }
 .ar .w.on { background: color-mix(in srgb, var(--gold-fill) 34%, transparent); color: var(--ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold-fill) 34%, transparent); }
+.ayah-end { color: var(--gold); white-space: nowrap; }
 .tr { font-size: 1.02rem; line-height: 1.65; margin-top: var(--space-2); }
 .tr-ms { color: var(--ink); }
 .tr-en { color: var(--ink-2); font-size: 0.96rem; padding-left: var(--space-3); border-left: 2px solid var(--line); }
@@ -84,7 +86,7 @@
 .mv:hover { background: var(--accent-soft); }
 .mv.active { background: var(--wash); box-shadow: 0 0 0 4px var(--wash); }
 .mv.flash { animation: flash 2.4s var(--ease); }
-.end-mark { border: 0; background: none; padding: 0 2px; color: var(--gold); font-family: var(--font-ar); font-size: 1em; line-height: 1; vertical-align: baseline; }
+.end-mark { border: 0; background: none; padding: 0 2px; color: var(--gold); font-family: var(--font-quran); font-size: 1em; line-height: 1; vertical-align: baseline; }
 .end-mark:hover { color: var(--accent); }
 
 /* pager */

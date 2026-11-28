@@ -11,7 +11,9 @@
     "fetch-data": "node scripts/fetch-data.mjs",
     "fetch-fonts": "node scripts/fetch-fonts.mjs",
     "e2e": "node e2e/run.mjs",
-    "gen-word-segmentation": "node scripts/gen-word-segmentation.mjs"
+    "gen-word-segmentation": "node scripts/gen-word-segmentation.mjs",
+    "verify-data": "node scripts/verify-data.mjs",
+    "gen-sample-text": "node scripts/gen-sample-text.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

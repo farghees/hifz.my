@@ -1,11 +1,15 @@
+import { useSettings } from '../../hooks/useSettings.jsx'
+import { BISMILLAH } from '../../lib/sampleText.js'
+import { pickText } from '../../lib/arabicText.js'
 import PlaylistToggle from '../PlaylistToggle.jsx'
 import StarBadge from '../StarBadge.jsx'
 
 const PLACE = { makkah: 'Makki', madinah: 'Madani' }
 
-export const Bismillah = () => (
-  <p className="bismillah" lang="ar" dir="rtl" aria-label="Bismillahir Rahmanir Rahim">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</p>
-)
+export function Bismillah() {
+  const { settings } = useSettings()
+  return <p className="bismillah" lang="ar" dir="rtl" aria-label="Bismillahir Rahmanir Rahim">{pickText(BISMILLAH, settings.arabicFont)}</p>
+}
 
 /** Surah title block. `compact` is used when a Juz/Page view crosses into a new surah. */
 export default function SurahHeading({ ch, compact = false }) {

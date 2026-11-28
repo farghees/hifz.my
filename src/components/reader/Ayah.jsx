@@ -1,10 +1,12 @@
 import { memo } from 'react'
 import { Bookmark, Copy, Excerpt, Leaf, Play, Repeat } from '../Icons.jsx'
+import { endMark, verseArabic } from '../../lib/arabicText.js'
 import StarBadge from '../StarBadge.jsx'
 import LiveWords from './LiveWords.jsx'
 
 /** One ayah card. Memoised on primitives so a playback tick only re-renders 1-2 rows. */
-const Ayah = memo(function Ayah({ s, v, active, inRange, bookmarked, memorised, showMs, showEn, actions }) {
+const Ayah = memo(function Ayah({ s, v, active, inRange, bookmarked, memorised, showMs, showEn, arFont, actions }) {
+  const { text, field } = verseArabic(v, arFont)
   return (
     <article id={`a-${s}-${v.n}`} data-s={s} data-n={v.n}
       className={'ayah' + (active ? ' active' : '') + (inRange ? ' in-range' : '') + (memorised ? ' memorised' : '')}
@@ -22,7 +24,7 @@ const Ayah = memo(function Ayah({ s, v, active, inRange, bookmarked, memorised, 
           <button className={'act' + (memorised ? ' on' : '')} onClick={() => actions.memorise(s, v.n, !memorised)} aria-pressed={memorised} aria-label={`Tandakan ayat ${v.n} sebagai hafal`} title="Hafal"><Leaf filled={memorised} /></button>
         </div>
       </header>
-      <p className="ar" lang="ar" dir="rtl">{active ? <LiveWords text={v.a} /> : v.a}</p>
+      <p className="ar" lang="ar" dir="rtl">{active ? <LiveWords text={text} field={field} /> : text}{'\u00a0'}<span className="ayah-end" aria-hidden="true">{endMark(v.n, field)}</span></p>
       {showMs && v.m && <p className="tr tr-ms" lang="ms">{v.m}</p>}
       {showEn && v.e && <p className="tr tr-en" lang="en">{v.e}</p>}
     </article>

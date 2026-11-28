@@ -3,19 +3,24 @@
 const HAS_LETTER = /\p{L}/u
 
 /**
- * Split an Uthmani verse on whitespace and attach every letterless sign token to a word:
+ * Split a verse on whitespace and attach every letterless sign token to a word:
  * to the preceding word, or - at the start of the verse (۞) - to the following word.
- * Tokens are re-joined with a single space, so words.join(' ') reproduces the input text.
+ * Tokens keep the original separator between them (text_qpc_hafs puts an NBSP after ۞), so words.join(' ')
+ * reproduces the input text whenever the separators BETWEEN words are plain spaces (true for both stored fields).
  */
 export function foldMarks(arabic = '') {
   const words = []
   let lead = ''
-  for (const token of arabic.split(/\s+/).filter(Boolean)) {
+  const parts = arabic.split(/(\s+)/) // token, separator, token, ... (separators captured)
+  for (let i = 0; i < parts.length; i += 2) {
+    const token = parts[i]
+    if (!token) continue
+    const sep = i > 0 ? parts[i - 1] : ' '
     if (HAS_LETTER.test(token)) {
-      words.push(lead ? `${lead} ${token}` : token)
+      words.push(lead ? `${lead}${sep}${token}` : token)
       lead = ''
-    } else if (words.length) words[words.length - 1] += ` ${token}`
-    else lead = lead ? `${lead} ${token}` : token
+    } else if (words.length) words[words.length - 1] += `${sep}${token}`
+    else lead = lead ? `${lead}${sep}${token}` : token
   }
   if (lead) words.push(lead) // a verse made only of signs: keep it rather than lose it
   return words

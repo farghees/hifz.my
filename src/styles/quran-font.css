@@ -1,0 +1,14 @@
+/* KFGQPC HAFS Uthmanic Script v18 - the font quran.com serves for its "Uthmani QPC Hafs" text (family "UthmanicHafs").
+   Shipped byte-for-byte as received (the licence forbids modifying it; see FONTS.md). Preloaded from index.html with
+   the same URL, so it is fetched once. No local(): always the exact file we verified. */
+@font-face {
+  font-family: 'UthmanicHafs';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/UthmanicHafs1Ver18.woff2') format('woff2');
+}
+
+/* The Arabic font setting applies to the Quran text only: verses, mushaf runs, the Bismillah (header, home hero, settings
+   sample). Surah names, cards and playlist rows keep --font-ar (quran.com uses a separate "surahnames" font for those). */
+[lang='ar'].ar, [lang='ar'].mushaf-run, [lang='ar'].bismillah, [lang='ar'].ar-sample, [lang='ar'].hero-ar { font-family: var(--font-quran); }

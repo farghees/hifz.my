@@ -1,10 +1,15 @@
 // Pre-fetches Quran text + translations from the Quran.com v4 API into static JSON.
 //   public/data/chapters.json      chapter list (ar / latin / ms / en names, ayah count, place, pages)
-//   public/data/surah/{1..114}.json   verses: {n, a, m, e, j, p, h, sj?}
+//   public/data/surah/{1..114}.json   verses: {n, a, q, m, e, j, p, h, sj?}
+//        a = text_uthmani (canonical Unicode: copy, excerpts, Amiri Quran)
+//        q = text_qpc_hafs, stored VERBATIM (display text for the KFGQPC UthmanicHafs font, what quran.com renders in its
+//            "Uthmani QPC Hafs" style). It ends with NBSP + the Arabic-Indic verse number, which the font draws as the ayah medallion.
 //   public/data/juz.json            juz -> [{s, f, t}] ranges (surah, from ayah, to ayah)
 //   public/data/pages.json          page -> [{s, f, t}] ranges
 // Sequential requests with a small delay and retries; run: npm run fetch-data
-import { mkdir, writeFile } from 'node:fs/promises'
+//   npm run fetch-data -- --qpc-only   only ADD the `q` field to the existing surah files (everything else is left untouched
+//                                      and every stored `a` is checked against the API again)
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -44,14 +49,14 @@ export function cleanTranslation(html = '') {
 async function fetchChapterVerses(id) {
   const verses = []
   for (let page = 1; ; page++) {
-    const q = `?language=en&translations=${MS_ID},${EN_ID}&fields=text_uthmani,verse_key,juz_number,page_number,hizb_number&per_page=50&page=${page}`
+    const q = `?language=en&translations=${MS_ID},${EN_ID}&fields=text_uthmani,text_qpc_hafs,verse_key,juz_number,page_number,hizb_number&per_page=50&page=${page}`
     const json = await getJson(`/verses/by_chapter/${id}${q}`)
     verses.push(...json.verses)
     if (!json.pagination?.next_page) break
   }
   return verses.map((v) => {
     const tr = (rid) => cleanTranslation(v.translations?.find((t) => t.resource_id === rid)?.text)
-    const row = { n: v.verse_number, a: v.text_uthmani.trim(), m: tr(MS_ID), e: tr(EN_ID), j: v.juz_number, p: v.page_number, h: v.hizb_number }
+    const row = { n: v.verse_number, a: v.text_uthmani.trim(), q: v.text_qpc_hafs, m: tr(MS_ID), e: tr(EN_ID), j: v.juz_number, p: v.page_number, h: v.hizb_number }
     if (v.sajdah_number) row.sj = 1
     return row
   })
@@ -70,7 +75,36 @@ function buildRanges(all, key) {
   return map
 }
 
+// Adds `q` to the already-fetched surah files without touching any other field.
+async function addQpc() {
+  let total = 0
+  for (let id = 1; id <= 114; id++) {
+    const file = join(out, 'surah', `${id}.json`)
+    const cur = JSON.parse(await readFile(file, 'utf8'))
+    const fresh = []
+    for (let page = 1; ; page++) {
+      const json = await getJson(`/verses/by_chapter/${id}?fields=text_uthmani,text_qpc_hafs,verse_key&per_page=50&page=${page}`)
+      fresh.push(...json.verses)
+      if (!json.pagination?.next_page) break
+    }
+    if (fresh.length !== cur.verses.length) throw new Error(`chapter ${id}: API has ${fresh.length} verses, file has ${cur.verses.length}`)
+    const verses = cur.verses.map((row, i) => {
+      const f = fresh[i]
+      if (f.verse_number !== row.n || f.text_uthmani.trim() !== row.a) throw new Error(`chapter ${id}:${row.n}: stored text_uthmani differs from the API`)
+      if (!f.text_qpc_hafs) throw new Error(`chapter ${id}:${row.n}: API returned no text_qpc_hafs`)
+      const { n, a, q: _old, ...rest } = row
+      return { n, a, q: f.text_qpc_hafs, ...rest } // same key order as the full fetch
+    })
+    total += verses.length
+    await writeFile(file, JSON.stringify({ ...cur, verses }))
+    process.stdout.write(`\rchapter ${id}/114   `)
+  }
+  if (total !== 6236) throw new Error(`expected 6236 verses, got ${total}`)
+  console.log(`\nok: q (text_qpc_hafs) added to ${total} verses`)
+}
+
 async function main() {
+  if (process.argv.includes('--qpc-only')) return addQpc()
   await mkdir(join(out, 'surah'), { recursive: true })
   const [ms, en] = await Promise.all([getJson('/chapters?language=ms'), getJson('/chapters?language=en')])
   const enById = new Map(en.chapters.map((c) => [c.id, c]))

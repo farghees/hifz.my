@@ -1,10 +1,10 @@
 import { useSettings } from '../hooks/useSettings.jsx'
+import { pickText } from '../lib/arabicText.js'
+import { SAMPLE } from '../lib/sampleText.js'
 import Bi from './Bi.jsx'
 import Modal from './Modal.jsx'
 import ReciterSelect from './ReciterSelect.jsx'
 import { Segmented, Switch } from './Toggle.jsx'
-
-const SAMPLE = 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'
 
 export default function SettingsDrawer() {
   const { settings, set, drawerOpen, setDrawerOpen } = useSettings()
@@ -12,7 +12,7 @@ export default function SettingsDrawer() {
     <Modal open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Tetapan · Settings" variant="drawer">
       <section className="set-group">
         <h3><Bi ms="Saiz tulisan Arab" en="Arabic size" /></h3>
-        <p className="ar-sample" lang="ar" dir="rtl">{SAMPLE}</p>
+        <p className="ar-sample" lang="ar" dir="rtl">{pickText(SAMPLE, settings.arabicFont)}</p>
         <div className="range-row">
           <span aria-hidden="true" className="ar-sm" lang="ar">ع</span>
           <input type="range" min="24" max="60" step="2" value={settings.arabicSize} aria-label="Saiz tulisan Arab"
@@ -20,6 +20,12 @@ export default function SettingsDrawer() {
           <span aria-hidden="true" className="ar-lg" lang="ar">ع</span>
           <output>{settings.arabicSize}px</output>
         </div>
+      </section>
+
+      <section className="set-group">
+        <h3><Bi ms="Fon Arab" en="Arabic font" /></h3>
+        <Segmented label="Fon Arab" value={settings.arabicFont} onChange={(v) => set({ arabicFont: v })}
+          options={[{ value: 'uthmani', label: 'Uthmani (quran.com)' }, { value: 'amiri', label: 'Amiri' }]} />
       </section>
 
       <section className="set-group">

@@ -103,7 +103,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
                 {b.f > 1 && kind !== 'surah' && ch && <p className="continues">{ch.name} · sambungan dari ayat {b.f}</p>}
                 <div className="ayat">
                   {b.verses.map((v) => (
-                    <Ayah key={v.n} s={b.s} v={v} actions={actions} showMs={settings.showMs} showEn={settings.showEn}
+                    <Ayah key={v.n} s={b.s} v={v} actions={actions} showMs={settings.showMs} showEn={settings.showEn} arFont={settings.arabicFont}
                       active={activeKey === `${b.s}:${v.n}`}
                       inRange={Boolean(target && target.to > target.n && target.s === b.s && v.n >= target.n && v.n <= target.to)}
                       bookmarked={Boolean(progress.bookmarks[`${b.s}:${v.n}`] && !progress.bookmarks[`${b.s}:${v.n}`].del)}

@@ -1,6 +1,6 @@
 # Mushaf Hifz (hifz-full)
 
-Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by default (same tokens as hifz.my) with an ivory/navy/gold light variant, Figtree + Amiri Quran fonts. Live at `https://hifz.my/full/`.
+Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by default (same tokens as hifz.my) with an ivory/navy/gold light variant, Figtree UI font and, for the Arabic, the same KFGQPC Uthmani Hafs font quran.com serves (Amiri Quran as an option in Settings; see `FONTS.md`). Live at `https://hifz.my/full/`.
 
 ## Commands
 | | |
@@ -8,7 +8,10 @@ Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by defau
 | `npm run dev` | dev server (base `/full/`) |
 | `npm run build` | production build into `dist/` |
 | `npm test` | vitest unit tests (timing, repeat/range, ranges, indexes, progress merge) |
-| `npm run fetch-data` | re-download Quran text/translations from api.quran.com into `public/data/` (sequential, retried) |
+| `npm run fetch-data` | re-download Quran text/translations from api.quran.com into `public/data/` (sequential, retried). Each verse stores `a` (text_uthmani) and `q` (text_qpc_hafs, verbatim). `-- --qpc-only` only adds `q` to existing files |
+| `npm run verify-data` | checks `a` and `q` against api.quran.com for all 6,236 verses (different endpoints than fetch-data) |
+| `npm run gen-word-segmentation` | regenerates `src/lib/joinedWords.js` + the word-count fixture from quran.com's word-by-word API, for both fields; the unit tests assert 6236/6236 |
+| `npm run gen-sample-text` | regenerates `src/lib/sampleText.js` (Bismillah + settings sample, copied from the data) |
 | `npm run fetch-fonts` | re-download Google Fonts woff2 into `src/assets/fonts/` (self-hosted) |
 | `npm run preview` | serve `dist/` under `/full/` on :4179 (SPA fallback) |
 | `npm run e2e` | Playwright end-to-end run against the preview (real network, muted audio) |
