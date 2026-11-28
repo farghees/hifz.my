@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useChapters } from '../hooks/useData.jsx'
 import { useClock, usePlayer } from '../hooks/usePlayer.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
+import { effectiveRepeat } from '../lib/repeat.js'
 import { fmtTime } from '../lib/text.js'
 import { ChevronUp, Next, Pause, Play, Prev } from './Icons.jsx'
 import PlayerOptions from './PlayerOptions.jsx'
@@ -41,6 +42,9 @@ export default function PlayerBar() {
   const chapter = chapters.find((c) => c.id === (ui.chapter ?? startPoint?.chapter))
   const reciter = reciters.list.find((r) => r.id === settings.reciterId)
   const idle = ui.chapter == null
+  const rep = effectiveRepeat(settings.repeat, chapter?.id)
+  const times = (n) => (n === Infinity ? '∞' : `${n}×`)
+  const repLabel = rep.mode === 'ayah' ? `setiap ayat ${times(rep.count)}` : rep.mode === 'range' ? `ayat ${rep.from}${rep.to !== rep.from ? `–${rep.to}` : ''} ${times(rep.loops)}` : ''
   return (
     <section className={'player' + (ui.playing ? ' is-playing' : '')} aria-label="Pemain audio" ref={ref}>
       <Progress disabled={idle} />
@@ -51,6 +55,7 @@ export default function PlayerBar() {
           </span>
           <span className="player-sub">
             {ui.loading ? 'Memuatkan audio…' : idle ? 'Tekan main untuk mula' : ui.degraded ? 'Penyegerakan ayat tiada untuk qari ini' : reciter?.name ?? 'Qari'}
+            {repLabel && !idle && <b className="rep-badge" title="Mod ulangan aktif"> · ↻ {repLabel}</b>}
           </span>
         </div>
         <div className="controls">

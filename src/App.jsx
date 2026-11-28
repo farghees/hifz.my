@@ -31,7 +31,7 @@ function Shell() {
     <>
       <a className="skip-link" href="#main">Langkau ke kandungan</a>
       <Header />
-      <main id="main" className="main" tabIndex={-1}>
+      <main id="main" className="site-main" tabIndex={-1}>
         {status === 'ok' ? (
           <Routes>
             <Route path="/" element={<Home />} />

@@ -48,7 +48,9 @@ export function scrollAyahIntoView(el, { force = false, smooth = true } = {}) {
   const header = parseFloat(css.getPropertyValue('--header-h')) || 64
   const player = parseFloat(css.getPropertyValue('--player-h')) || 0
   const r = el.getBoundingClientRect()
-  const top = header + 12
+  const tb = document.querySelector('.toolbar')
+  const tbH = tb && getComputedStyle(tb).position === 'sticky' ? tb.offsetHeight : 0
+  const top = header + tbH + 12
   const bottom = window.innerHeight - player - 12
   if (!force && r.top >= top && r.bottom <= bottom) return
   const tall = r.height > (bottom - top) * 0.8

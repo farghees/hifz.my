@@ -23,9 +23,12 @@
 .bismillah::after { content: ''; display: block; height: 14px; margin: var(--space-3) auto 0; width: min(14rem, 60%); background: var(--gold-fill); opacity: 0.8; -webkit-mask: var(--pucuk) repeat-x center / 28px 14px; mask: var(--pucuk) repeat-x center / 28px 14px; }
 
 /* toolbar */
-.toolbar { position: sticky; top: var(--header-h); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) 0; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-soft); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) 0; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-soft); }
+@media (min-width: 720px) { .toolbar { position: sticky; top: var(--header-h); z-index: 20; } }
 .chips { display: flex; gap: var(--space-2); }
 .jump-select { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; font-size: var(--text-xs); color: var(--muted); font-weight: 700; }
+.jump-select > span { display: none; }
+@media (min-width: 720px) { .jump-select > span { display: inline; } }
 .jump-select .select { max-width: 9.5rem; }
 
 /* memorise panel */
@@ -45,9 +48,9 @@
 
 /* ayah card */
 .ayat { display: grid; gap: 0; }
-.ayah { position: relative; padding: var(--space-4) var(--space-3) var(--space-5) var(--space-4); border-bottom: 1px solid var(--line-soft); border-radius: var(--r-md); scroll-margin-top: calc(var(--header-h) + 64px); scroll-margin-bottom: calc(var(--player-h) + 16px); content-visibility: auto; contain-intrinsic-size: auto 260px; transition: background var(--dur) var(--ease); }
+.ayah { position: relative; padding: var(--space-4) var(--space-3) var(--space-5) var(--space-4); border-bottom: 1px solid var(--line-soft); border-radius: var(--r-md); scroll-margin-top: calc(var(--header-h) + 72px); scroll-margin-bottom: calc(var(--player-h) + 16px); transition: background var(--dur) var(--ease); }
 .ayah::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 4px; background: var(--gold-fill); transform: scaleY(0); transform-origin: top; transition: transform var(--dur) var(--ease); }
-.ayah.active { background: var(--wash); content-visibility: visible; }
+.ayah.active { background: var(--wash); }
 .ayah.active::before { transform: scaleY(1); }
 .ayah.flash { animation: flash 2.4s var(--ease); }
 @keyframes flash { 0%, 55% { background: var(--gold-soft); } 100% { background: transparent; } }
@@ -73,7 +76,7 @@
 .page-sep span { padding: 3px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
 .page-sep .page-juz { background: var(--gold-soft); }
 .mushaf-run { font-size: var(--ar-size); line-height: 2.35; text-align: justify; text-align-last: center; padding: 0 2px; scroll-margin-top: calc(var(--header-h) + 64px); }
-.mv { cursor: pointer; border-radius: 10px; padding: 2px 0; transition: background var(--dur-fast); scroll-margin-top: calc(var(--header-h) + 64px); scroll-margin-bottom: calc(var(--player-h) + 16px); }
+.mv { cursor: pointer; border-radius: 10px; padding: 2px 0; transition: background var(--dur-fast); scroll-margin-top: calc(var(--header-h) + 72px); scroll-margin-bottom: calc(var(--player-h) + 16px); }
 .mv:hover { background: var(--accent-soft); }
 .mv.active { background: var(--wash); box-shadow: 0 0 0 4px var(--wash); }
 .mv.flash { animation: flash 2.4s var(--ease); }

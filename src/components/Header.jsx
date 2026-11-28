@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { Compass, Settings } from './Icons.jsx'
 import JumpDialog from './JumpDialog.jsx'
@@ -8,6 +8,9 @@ import Logo from './Logo.jsx'
 export default function Header() {
   const { setDrawerOpen } = useSettings()
   const [jump, setJump] = useState(false)
+  const { pathname, search } = useLocation()
+  const onHome = pathname === '/'
+  const juzTab = onHome && new URLSearchParams(search).get('tab') === 'juz'
   return (
     <header className="site-header">
       <div className="header-in">
@@ -19,8 +22,8 @@ export default function Header() {
           </span>
         </Link>
         <nav className="header-nav" aria-label="Utama">
-          <NavLink to="/" end>Surah</NavLink>
-          <NavLink to="/?tab=juz">Juz</NavLink>
+          <Link to="/" className={onHome && !juzTab ? 'active' : ''} aria-current={onHome && !juzTab ? 'page' : undefined}>Surah</Link>
+          <Link to="/?tab=juz" className={juzTab ? 'active' : ''} aria-current={juzTab ? 'page' : undefined}>Juz</Link>
         </nav>
         <div className="header-actions">
           <button className="btn google sm" disabled aria-disabled="true" aria-label="Log masuk dengan Google (akan datang)" title="Log masuk dengan Google (akan datang)">

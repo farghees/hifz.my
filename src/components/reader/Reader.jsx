@@ -70,6 +70,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
   return (
     <div className="reader">
       {header}
+      {surah && <SurahHeading ch={surah} />}
       {surah && ready && <MemorisePanel ch={surah} />}
       <ReaderToolbar surah={surah} />
 
@@ -88,7 +89,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
             const memRanges = progress.surahs[b.s]?.memorised ?? []
             return (
               <section key={`${b.s}:${b.f}`} className="block">
-                {b.f === 1 && ch && <SurahHeading ch={ch} compact={kind !== 'surah'} />}
+                {b.f === 1 && ch && kind !== 'surah' && <SurahHeading ch={ch} compact />}
                 {b.f === 1 && ch && ch.id !== 1 && ch.id !== 9 && <Bismillah />}
                 {b.f > 1 && kind !== 'surah' && ch && <p className="continues">{ch.name} · sambungan dari ayat {b.f}</p>}
                 <div className="ayat">
@@ -101,7 +102,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
                 </div>
               </section>
             )
-          }) : <MushafFlow blocks={blocks} chapters={chapters} active={activeKey} onPlay={actions.play} compactHeadings={kind !== 'surah'} />}
+          }) : <MushafFlow blocks={blocks} chapters={chapters} active={activeKey} onPlay={actions.play} showHeadings={kind !== 'surah'} />}
         </div>
       )}
       {pager && <ReaderPager {...pager} />}

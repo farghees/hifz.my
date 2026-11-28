@@ -7,7 +7,7 @@ import SurahHeading, { Bismillah } from './SurahHeading.jsx'
  * Mushaf-style reading: Arabic only, continuous flow, grouped by page_number with page separators.
  * Surah headings/bismillah interrupt the flow exactly where a surah begins.
  */
-export default function MushafFlow({ blocks, chapters, active, onPlay, compactHeadings }) {
+export default function MushafFlow({ blocks, chapters, active, onPlay, showHeadings }) {
   const out = []
   let page = null
   let juz = null
@@ -18,7 +18,7 @@ export default function MushafFlow({ blocks, chapters, active, onPlay, compactHe
     const ch = chapters.find((c) => c.id === b.s)
     if (b.f === 1 && ch) {
       closeRun()
-      out.push(<Fragment key={`h-${b.s}`}><SurahHeading ch={ch} compact={compactHeadings} />{ch.id !== 1 && ch.id !== 9 && <Bismillah />}</Fragment>)
+      out.push(<Fragment key={`h-${b.s}`}>{showHeadings && <SurahHeading ch={ch} compact />}{ch.id !== 1 && ch.id !== 9 && <Bismillah />}</Fragment>)
     }
     for (const v of b.verses) {
       if (v.p !== page) {

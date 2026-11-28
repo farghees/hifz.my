@@ -26,9 +26,20 @@ export default function Home() {
   const juz = useJuzIndex()
 
   const update = (patch) => {
-    const next = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k)
-    setParams(next, { replace: true })
+    setParams((prev) => {
+      const next = new URLSearchParams(prev) // functional form: never works from a stale snapshot
+      for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k)
+      return next
+    }, { replace: true })
+  }
+
+  const onTabKey = (e) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    const next = TABS[(TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length].id
+    update({ tab: next === 'surah' ? '' : next })
+    requestAnimationFrame(() => document.getElementById(`tab-${next}`)?.focus())
   }
 
   const needle = normalizeSearch(q)
@@ -58,9 +69,9 @@ export default function Home() {
 
       <section className="browse" aria-label="Senarai bacaan">
         <div className="browse-bar">
-          <div className="tabs" role="tablist" aria-label="Pilih senarai">
+          <div className="tabs" role="tablist" aria-label="Pilih senarai" onKeyDown={onTabKey}>
             {TABS.map((t) => (
-              <button key={t.id} role="tab" aria-selected={tab === t.id} id={`tab-${t.id}`} aria-controls="browse-panel"
+              <button key={t.id} role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} id={`tab-${t.id}`} aria-controls="browse-panel"
                 className={tab === t.id ? 'on' : ''} onClick={() => update({ tab: t.id === 'surah' ? '' : t.id })}>
                 <Bi ms={t.ms} en={t.en} />
               </button>

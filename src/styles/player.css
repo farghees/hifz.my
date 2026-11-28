@@ -34,3 +34,5 @@
   .player-title { font-size: 1.1rem; }
   .player-options { grid-template-columns: 1fr 1fr; column-gap: var(--space-6); }
 }
+
+.rep-badge { color: var(--gold); font-weight: 800; }

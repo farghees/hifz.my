@@ -16,8 +16,8 @@
 @media (min-width: 720px) { .header-nav { display: flex; } }
 @media (min-width: 1000px) { .g-short { display: none; } .g-full { display: inline; } }
 
-.main { max-width: 74rem; margin: 0 auto; padding: 0 var(--gutter) calc(var(--player-h) + var(--space-7)); min-height: 60vh; }
-.main:focus { outline: none; }
+.site-main { max-width: 74rem; margin: 0 auto; padding: 0 var(--gutter) calc(var(--player-h) + var(--space-7)); min-height: 60vh; }
+.site-main:focus { outline: none; }
 .reader, .notfound { max-width: 46rem; margin: 0 auto; }
 .notfound { padding: var(--space-8) 0; display: grid; gap: var(--space-4); justify-items: start; }
 .notfound h1 { font-size: var(--text-xl); }
