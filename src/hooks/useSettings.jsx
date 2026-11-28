@@ -21,6 +21,7 @@ export const DEFAULTS = {
   follow: true,
   keepAwake: true, // Screen Wake Lock while playing / reading
   reciteBismillah: true, // recite the reciter's Bismillah before a surah (the QDC chapter files omit it)
+  reciteTaawwudh: true, // recite the Ta'awwudh before a playlist excerpt (petikan) that starts after ayah 1
 }
 
 function load() {
@@ -29,6 +30,7 @@ function load() {
   s.repeat = normalizeRepeat(s.repeat)
   s.arabicFont = normalizeArabicFont(s.arabicFont)
   s.reciteBismillah = s.reciteBismillah !== false
+  s.reciteTaawwudh = s.reciteTaawwudh !== false
   s.arabicSize = Math.min(64, Math.max(22, Number(s.arabicSize) || DEFAULTS.arabicSize))
   if (!SPEEDS.includes(s.speed)) s.speed = 1
   if (!['verse', 'mushaf'].includes(s.view)) s.view = 'verse'

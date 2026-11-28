@@ -39,6 +39,7 @@ export default async function run() {
     await page.getByRole('button', { name: 'Simpan petikan dari ayat 285', exact: true }).click()
     await d.getByLabel('Hingga ayat').fill('286')
     await d.getByRole('button', { name: 'Tambah ke Senarai Main' }).click()
+    await page.locator('.toast', { hasText: 'sudah ada' }).waitFor({ timeout: 5000 }).catch(() => {}) // the previous toast may still be showing for a moment
     assert(/sudah ada/.test(await page.locator('.toast').innerText()), 'duplicate is reported')
     assert((await lsPlaylist(page)).items.length === 1, 'no duplicate item')
     // bookmark
@@ -99,7 +100,7 @@ export default async function run() {
   await check('range items play: seek to the first ayah, end at the last, hand over to the next item (same surah and next surah); lock-screen title; highlight follows', async () => {
     const tm = await timingsOf(AFASY, 113)
     const at = (n, k) => tm.find((t) => t.verse_key === `113:${n}`)[k] / 1000
-    const { page, ctx } = await newPage({ settings: { reciterId: AFASY, speed: 2 }, playlist: RANGE_PLAYLIST([R(113, 2, 3), R(113, 5, 5), { id: 's114', kind: 'surah', surah: 114 }]) })
+    const { page, ctx } = await newPage({ settings: { reciterId: AFASY, speed: 2, reciteTaawwudh: false }, playlist: RANGE_PLAYLIST([R(113, 2, 3), R(113, 5, 5), { id: 's114', kind: 'surah', surah: 114 }]) })
     await go(page, '/playlist')
     await waitCount(page, '.pl-row', 3)
     assert(/ayat 2–3/.test(await page.locator('.pl-row').first().innerText()) && /ayat 5/.test(await page.locator('.pl-row').nth(1).innerText()), 'rows show the ranges')
@@ -129,7 +130,7 @@ export default async function run() {
   await check('range item that is the last in the list stops (paused) at the end of its last ayah; with repeat it wraps', async () => {
     const tm = await timingsOf(AFASY, 113)
     const to4 = tm.find((t) => t.verse_key === '113:4').timestamp_to / 1000
-    const { page, ctx } = await newPage({ settings: { reciterId: AFASY, speed: 2 }, playlist: RANGE_PLAYLIST([R(113, 3, 4)]) })
+    const { page, ctx } = await newPage({ settings: { reciterId: AFASY, speed: 2, reciteTaawwudh: false }, playlist: RANGE_PLAYLIST([R(113, 3, 4)]) })
     await go(page, '/playlist')
     await page.getByRole('button', { name: 'Main semua' }).click()
     await poll(async () => (await audioState(page))?.t > 0.3, { what: 'playing' })
@@ -137,7 +138,7 @@ export default async function run() {
     const s = await audioState(page)
     assert(s.t > to4 - 0.4 && s.t < to4 + 0.6, `stopped at the end of ayah 4 (t=${s.t}, to=${to4})`)
     await ctx.close()
-    const w = await newPage({ settings: { reciterId: AFASY, speed: 2 }, playlist: { ...RANGE_PLAYLIST([R(113, 3, 4)]), repeat: true } })
+    const w = await newPage({ settings: { reciterId: AFASY, speed: 2, reciteTaawwudh: false }, playlist: { ...RANGE_PLAYLIST([R(113, 3, 4)]), repeat: true } })
     await go(w.page, '/playlist')
     await w.page.getByRole('button', { name: 'Main semua' }).click()
     const from3 = tm.find((t) => t.verse_key === '113:3').timestamp_from / 1000

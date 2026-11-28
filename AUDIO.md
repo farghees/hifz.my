@@ -31,3 +31,40 @@ Bismillah (>= 60 %). Probed on chapters 67, 32 and 2 for all 14 QDC reciters, an
   lead-in is silent (3 % audible) and shorter than his 6.3 s Bismillah, so it is not one.
 - **173 Afasy (streaming)**: its chapter-1 file has no usable 1:1 (QDC lists 80-80 ms, the file starts at 1:2), so it
   borrows the Bismillah of the same person's other recording, reciter 7 (`BISMILLAH_SOURCE_ALIAS`).
+
+## Ta'awwudh before a playlist excerpt that starts mid-surah
+
+Playlist items that are excerpts (petikan) starting after ayah 1 recite the Ta'awwudh first, then the excerpt (no Bismillah
+mid-surah: the common practice). Items starting at ayah 1 keep the Bismillah behaviour only. It plays once per item start
+(not on ayah repeats / A-B loops), works with shuffle and repeat, the lock-screen title stays the item name, no ayah is lit
+during the clip, and the clip is preloaded while the previous item plays. Settings: "Baca Ta'awwuz sebelum petikan" (default on).
+Logic: `src/lib/intro.js` (`planIntro`, `taawwudhClip`).
+
+QDC has no Ta'awwudh. The clips are **real recordings** from everyayah.com (`https://everyayah.com/data/<folder>/audhubillah.mp3`,
+`audio/mpeg`, `Access-Control-Allow-Origin: *`), streamed directly by the `<audio>` element (no proxy, no synthesis); the e2e
+suite fetches both URLs and plays the clip in the page.
+
+| QDC reciters | Clip | Source URL |
+|---|---|---|
+| 7 Afasy (Murattal), 173 Afasy (streaming) | their own | https://everyayah.com/data/Alafasy_128kbps/audhubillah.mp3 (109,214 B, 6.8 s) |
+| 4 Abu Bakr al-Shatri | their own | https://everyayah.com/data/Abu_Bakr_Ash-Shaatree_128kbps/audhubillah.mp3 (126,352 B, 7.9 s) |
+| every other reciter (1, 2, 3, 5, 6, 9, 10, 12, 97, 161, 168) | **fixed fallback: Afasy's clip** | https://everyayah.com/data/Alafasy_128kbps/audhubillah.mp3 |
+
+How the table was decided (everyayah has `audhubillah.mp3` in 21 of its 79 reciter folders, but folder presence is not
+proof of whose voice it is):
+
+- The 6.79 s clip is **Alafasy's** and is served as a copy under Alafasy, Shuraim (128 kbps), Muhammad Ayyoub, Hudhaify (32),
+  Ghamadi, Menshawi, AbdulSamad and Ajamy (same duration / identical bytes at the same bitrate; Alafasy_64, Saood_64 and Ayyoub_64
+  are byte-identical too). Checked by long-term spectrum against each folder's own recitation of the same reciter: the clip
+  matches Alafasy's recitation at 0.952, more than any other folder's. So **Shuraim has no clip of his own** there and
+  uses the fallback, as do AbdulBaset, Minshawi (Menshawi's file is the same copy), Ajamy, etc.
+- Abu Bakr al-Shatri's clip is unique to his folder, matches his own recitation best (0.911) and has a consistent pitch
+  (median 139 Hz vs 144-165 Hz recitation): used.
+- Not used although unique files exist, because they could not be confirmed as that reciter's voice: **Hani ar-Rifai**
+  (`Hani_Rifai_64kbps`, 3.3 s; its pitch is ~104 Hz against his 262-276 Hz recitation, so very likely another voice) and
+  **Al-Husary** (`Husary_128kbps`, 5.3 s; spectrum match to his own recitation inconclusive). To switch one on after listening to it,
+  add its id and folder to `TAAWWUDH_OWN` in `src/lib/intro.js`.
+- 404 on everyayah (no clip at all): AbdulBaset (both styles), as-Sudais, Minshawi (Murattal/Mujawwad), Dussary, Al-Husary Muallim,
+  Al-Husary Mujawwad, Al Tunaiji. Nothing similar exists on download.quranicaudio.com or audio.qurancdn.com.
+- Caveat: the sound-alike checks are statistical (spectrum + pitch), not listening. Whether a given everyayah clip says exactly
+  "أعوذ بالله من الشيطان الرجيم" was not verified by ear.
