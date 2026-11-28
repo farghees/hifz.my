@@ -1,0 +1,86 @@
+import { useEffect, useRef } from 'react'
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import Footer from './components/Footer.jsx'
+import Header from './components/Header.jsx'
+import PlayerBar from './components/PlayerBar.jsx'
+import SettingsDrawer from './components/SettingsDrawer.jsx'
+import { ToastProvider } from './components/Toast.jsx'
+import { ChaptersProvider, useChapters } from './hooks/useData.jsx'
+import { PlayerProvider } from './hooks/usePlayer.jsx'
+import { SettingsProvider, useSettings } from './hooks/useSettings.jsx'
+import { useShortcuts } from './hooks/useShortcuts.js'
+import Home from './pages/Home.jsx'
+import JuzPage from './pages/JuzPage.jsx'
+import MushafPage from './pages/MushafPage.jsx'
+import NotFound from './pages/NotFound.jsx'
+import SurahPage from './pages/SurahPage.jsx'
+
+// BASE_URL is "/full/" (or "/"); react-router wants "/full" without the trailing slash.
+const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+
+function ScrollTop() {
+  const { pathname } = useLocation()
+  useEffect(() => { if (!/^\/(surah|juz|page)\//.test(pathname)) window.scrollTo(0, 0) }, [pathname])
+  return null
+}
+
+function Shell() {
+  useShortcuts()
+  const { chapters, status, reload } = useChapters()
+  return (
+    <>
+      <a className="skip-link" href="#main">Langkau ke kandungan</a>
+      <Header />
+      <main id="main" className="main" tabIndex={-1}>
+        {status === 'ok' ? (
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/surah/:id" element={<SurahPage />} />
+            <Route path="/surah/:id/:ayah" element={<SurahPage />} />
+            <Route path="/juz/:n" element={<JuzPage />} />
+            <Route path="/page/:n" element={<MushafPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        ) : status === 'error' ? (
+          <div className="notice" role="alert"><p>Data surah tidak dapat dimuatkan.</p><button className="btn" onClick={reload}>Cuba lagi</button></div>
+        ) : (
+          <div className="skeleton" aria-busy="true"><i /><i /><i /></div>
+        )}
+      </main>
+      <Footer />
+      {chapters.length > 0 && <PlayerBar />}
+      <SettingsDrawer />
+    </>
+  )
+}
+
+/** Auto-advance moves the page along with the audio when the user is reading the finished surah. */
+function PlayerRoot({ children }) {
+  const navigate = useNavigate()
+  const loc = useLocation()
+  const { settings } = useSettings()
+  const ref = useRef({})
+  ref.current = { pathname: loc.pathname, follow: settings.follow, navigate }
+  const onAutoAdvance = (from, to) => {
+    const { pathname, follow, navigate: nav } = ref.current
+    if (follow && new RegExp(`^/surah/${from}(/|$)`).test(pathname)) nav(`/surah/${to}`)
+  }
+  return <PlayerProvider onAutoAdvance={onAutoAdvance}>{children}</PlayerProvider>
+}
+
+export default function App() {
+  return (
+    <BrowserRouter basename={basename}>
+      <SettingsProvider>
+        <ToastProvider>
+          <ChaptersProvider>
+            <PlayerRoot>
+              <ScrollTop />
+              <Shell />
+            </PlayerRoot>
+          </ChaptersProvider>
+        </ToastProvider>
+      </SettingsProvider>
+    </BrowserRouter>
+  )
+}

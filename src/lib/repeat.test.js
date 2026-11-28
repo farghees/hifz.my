@@ -55,3 +55,15 @@ describe('normalizeRepeat', () => {
     expect(normalizeRepeat({ mode: 'ayah', count: Infinity }).count).toBe(Infinity)
   })
 })
+
+describe('persistence helpers', () => {
+  it('round-trips Infinity through JSON and scopes range loops to their chapter', async () => {
+    const { serializeRepeat, effectiveRepeat } = await import('./repeat.js')
+    const r = R({ mode: 'ayah', count: Infinity, chapter: 2 })
+    const back = normalizeRepeat(JSON.parse(JSON.stringify(serializeRepeat(r))))
+    expect(back.count).toBe(Infinity)
+    expect(back.loops).toBe(Infinity)
+    expect(effectiveRepeat(R({ mode: 'range', chapter: 2 }), 3).mode).toBe('off')
+    expect(effectiveRepeat(R({ mode: 'range', chapter: 2 }), 2).mode).toBe('range')
+  })
+})

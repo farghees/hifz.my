@@ -1,0 +1,60 @@
+import { useSettings } from '../hooks/useSettings.jsx'
+import Bi from './Bi.jsx'
+import Modal from './Modal.jsx'
+import ReciterSelect from './ReciterSelect.jsx'
+import { Segmented, Switch } from './Toggle.jsx'
+
+const SAMPLE = 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'
+
+export default function SettingsDrawer() {
+  const { settings, set, drawerOpen, setDrawerOpen } = useSettings()
+  return (
+    <Modal open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Tetapan · Settings" variant="drawer">
+      <section className="set-group">
+        <h3><Bi ms="Saiz tulisan Arab" en="Arabic size" /></h3>
+        <p className="ar-sample" lang="ar" dir="rtl">{SAMPLE}</p>
+        <div className="range-row">
+          <span aria-hidden="true" className="ar-sm" lang="ar">ع</span>
+          <input type="range" min="24" max="60" step="2" value={settings.arabicSize} aria-label="Saiz tulisan Arab"
+            onChange={(e) => set({ arabicSize: Number(e.target.value) })} />
+          <span aria-hidden="true" className="ar-lg" lang="ar">ع</span>
+          <output>{settings.arabicSize}px</output>
+        </div>
+      </section>
+
+      <section className="set-group">
+        <h3><Bi ms="Terjemahan" en="Translations" /></h3>
+        <Switch label="Bahasa Melayu" hint="Abdullah Muhammad Basmeih" checked={settings.showMs} onChange={(v) => set({ showMs: v })} />
+        <Switch label="English" hint="Saheeh International" checked={settings.showEn} onChange={(v) => set({ showEn: v })} />
+      </section>
+
+      <section className="set-group">
+        <h3><Bi ms="Paparan" en="Reading view" /></h3>
+        <Segmented label="Mod bacaan" value={settings.view} onChange={(v) => set({ view: v })}
+          options={[{ value: 'verse', label: 'Ayat demi ayat' }, { value: 'mushaf', label: 'Mushaf' }]} />
+      </section>
+
+      <section className="set-group">
+        <h3><Bi ms="Tema" en="Theme" /></h3>
+        <Segmented label="Tema" value={settings.theme} onChange={(v) => set({ theme: v })}
+          options={[{ value: 'system', label: 'Auto' }, { value: 'light', label: 'Cerah' }, { value: 'dark', label: 'Gelap' }]} />
+      </section>
+
+      <section className="set-group">
+        <h3><label htmlFor="qari-settings"><Bi ms="Qari" en="Reciter" /></label></h3>
+        <ReciterSelect id="qari-settings" />
+      </section>
+
+      <section className="set-group">
+        <h3><Bi ms="Main audio" en="Playback" /></h3>
+        <Switch label="Ikut ayat yang dimainkan" hint="Auto-skrol / follow along" checked={settings.follow} onChange={(v) => set({ follow: v })} />
+        <Switch label="Terus ke surah seterusnya" hint="Auto-advance to next surah" checked={settings.autoAdvance} onChange={(v) => set({ autoAdvance: v })} />
+      </section>
+
+      <section className="set-group">
+        <button className="btn google" disabled aria-disabled="true">Log masuk dengan Google (akan datang)</button>
+        <p className="muted small">Kemajuan anda disimpan pada peranti ini sahaja buat masa ini. · Progress is stored on this device only for now.</p>
+      </section>
+    </Modal>
+  )
+}

@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useChapters, useBlocks } from '../../hooks/useData.jsx'
+import { usePlayer } from '../../hooks/usePlayer.jsx'
+import { useProgress, useProgressActions } from '../../hooks/useProgress.js'
+import { useFollowScroll, useReadTracking, useScrollToTarget } from '../../hooks/useReaderEffects.js'
+import { useSettings } from '../../hooks/useSettings.jsx'
+import { hasInRanges } from '../../lib/ranges.js'
+import { formatCopy } from '../../lib/text.js'
+import { useToast } from '../Toast.jsx'
+import Ayah from './Ayah.jsx'
+import MemorisePanel from './MemorisePanel.jsx'
+import MushafFlow from './MushafFlow.jsx'
+import ReaderPager from './ReaderPager.jsx'
+import ReaderToolbar from './ReaderToolbar.jsx'
+import SurahHeading, { Bismillah } from './SurahHeading.jsx'
+
+/**
+ * Generic reader for any list of ranges (a surah, a juz, a mushaf page).
+ * kind: 'surah' | 'juz' | 'page'; target: { s, n } deep-link ayah or null.
+ */
+export default function Reader({ kind, id, ranges, target, header, pager }) {
+  const { settings } = useSettings()
+  const { chapters } = useChapters()
+  const { blocks, status, reload } = useBlocks(ranges, `${kind}:${id}`)
+  const { ui, playAyah, repeatAyah, setStartPoint } = usePlayer()
+  const progress = useProgress()
+  const { bookmark, memorise } = useProgressActions()
+  const toast = useToast()
+  const listRef = useRef(null)
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const ready = status === 'ok' && blocks.length > 0
+  const verseMode = settings.view === 'verse'
+
+  // idle "play" button on the player bar starts here
+  const first = ranges?.[0]
+  useEffect(() => {
+    if (first) setStartPoint({ chapter: first.s, ayah: target?.s === first.s ? target.n : first.f })
+    return () => setStartPoint(null)
+  }, [first?.s, first?.f, target?.s, target?.n, setStartPoint]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useScrollToTarget(target, ready, `${kind}:${id}:${settings.view}`)
+  useReadTracking(listRef, [ready, kind, id, settings.view])
+  useFollowScroll(ui.chapter, ui.ayah, settings.follow && ui.playing)
+
+  const byKey = useMemo(() => {
+    const m = new Map()
+    for (const b of blocks) for (const v of b.verses) m.set(`${b.s}:${v.n}`, v)
+    return m
+  }, [blocks])
+
+  const actions = useMemo(() => ({
+    play: (s, n) => playAyah(s, n),
+    repeat: (s, n) => { repeatAyah(s, n); toast(`Mengulang ayat ${s}:${n}`) },
+    bookmark: (s, n) => bookmark(s, n),
+    memorise: (s, n, on) => memorise(s, n, n, on),
+    copy: async (s, n) => {
+      const v = byKey.get(`${s}:${n}`)
+      const ch = chapters.find((c) => c.id === s)
+      if (!v || !ch) return
+      const st = settingsRef.current
+      const text = formatCopy({ surahName: ch.name, ayah: { surah: s, n }, arabic: v.a, ms: st.showMs ? v.m : '', en: st.showEn ? v.e : '' })
+      try { await navigator.clipboard.writeText(text); toast('Ayat disalin') } catch { toast('Tidak dapat menyalin') }
+    },
+  }), [playAyah, repeatAyah, bookmark, memorise, byKey, chapters, toast])
+
+  const activeKey = ui.chapter && ui.ayah ? `${ui.chapter}:${ui.ayah}` : null
+  const surah = kind === 'surah' ? chapters.find((c) => c.id === id) : null
+
+  return (
+    <div className="reader">
+      {header}
+      {surah && ready && <MemorisePanel ch={surah} />}
+      <ReaderToolbar surah={surah} />
+
+      {status === 'loading' && <div className="skeleton" aria-busy="true" aria-label="Memuatkan"><i /><i /><i /><i /></div>}
+      {status === 'error' && (
+        <div className="notice" role="alert">
+          <p>Data tidak dapat dimuatkan. Semak sambungan internet anda.</p>
+          <button className="btn" onClick={reload}>Cuba lagi</button>
+        </div>
+      )}
+
+      {ready && (
+        <div ref={listRef} className={'reader-body ' + (verseMode ? 'is-verse' : 'is-mushaf')}>
+          {verseMode ? blocks.map((b) => {
+            const ch = chapters.find((c) => c.id === b.s)
+            const memRanges = progress.surahs[b.s]?.memorised ?? []
+            return (
+              <section key={`${b.s}:${b.f}`} className="block">
+                {b.f === 1 && ch && <SurahHeading ch={ch} compact={kind !== 'surah'} />}
+                {b.f === 1 && ch && ch.id !== 1 && ch.id !== 9 && <Bismillah />}
+                {b.f > 1 && kind !== 'surah' && ch && <p className="continues">{ch.name} · sambungan dari ayat {b.f}</p>}
+                <div className="ayat">
+                  {b.verses.map((v) => (
+                    <Ayah key={v.n} s={b.s} v={v} actions={actions} showMs={settings.showMs} showEn={settings.showEn}
+                      active={activeKey === `${b.s}:${v.n}`}
+                      bookmarked={Boolean(progress.bookmarks[`${b.s}:${v.n}`] && !progress.bookmarks[`${b.s}:${v.n}`].del)}
+                      memorised={hasInRanges(memRanges, v.n)} />
+                  ))}
+                </div>
+              </section>
+            )
+          }) : <MushafFlow blocks={blocks} chapters={chapters} active={activeKey} onPlay={actions.play} compactHeadings={kind !== 'surah'} />}
+        </div>
+      )}
+      {pager && <ReaderPager {...pager} />}
+    </div>
+  )
+}

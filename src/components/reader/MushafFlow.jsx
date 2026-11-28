@@ -1,0 +1,51 @@
+import { Fragment } from 'react'
+import { toArabicDigits } from '../../lib/text.js'
+import LiveWords from './LiveWords.jsx'
+import SurahHeading, { Bismillah } from './SurahHeading.jsx'
+
+/**
+ * Mushaf-style reading: Arabic only, continuous flow, grouped by page_number with page separators.
+ * Surah headings/bismillah interrupt the flow exactly where a surah begins.
+ */
+export default function MushafFlow({ blocks, chapters, active, onPlay, compactHeadings }) {
+  const out = []
+  let page = null
+  let juz = null
+  let run = null // current <p> being filled
+  const closeRun = () => { if (run) { out.push(run); run = null } }
+
+  for (const b of blocks) {
+    const ch = chapters.find((c) => c.id === b.s)
+    if (b.f === 1 && ch) {
+      closeRun()
+      out.push(<Fragment key={`h-${b.s}`}><SurahHeading ch={ch} compact={compactHeadings} />{ch.id !== 1 && ch.id !== 9 && <Bismillah />}</Fragment>)
+    }
+    for (const v of b.verses) {
+      if (v.p !== page) {
+        closeRun()
+        out.push(
+          <div key={`p-${v.p}`} className="page-sep" role="separator" aria-label={`Muka surat ${v.p}`}>
+            <span>Muka {v.p}</span>
+            {v.j !== juz && <span className="page-juz">Juz {v.j}</span>}
+          </div>,
+        )
+        page = v.p
+        juz = v.j
+      }
+      if (!run) run = { key: `r-${b.s}-${v.n}`, items: [] }
+      const on = active === `${b.s}:${v.n}`
+      run.items.push(
+        <span key={v.n} id={`a-${b.s}-${v.n}`} data-s={b.s} data-n={v.n} className={'mv' + (on ? ' active' : '')} onClick={() => onPlay(b.s, v.n)}>
+          {on ? <LiveWords text={v.a} /> : v.a}{' '}
+          <button className="end-mark" onClick={(e) => { e.stopPropagation(); onPlay(b.s, v.n) }} aria-label={`Main dari ayat ${v.n}`}>{'۝' + toArabicDigits(v.n)}</button>{' '}
+        </span>,
+      )
+    }
+  }
+  closeRun()
+  return (
+    <div className="mushaf">
+      {out.map((o) => (o?.items ? <p key={o.key} className="mushaf-run" lang="ar" dir="rtl">{o.items}</p> : o))}
+    </div>
+  )
+}

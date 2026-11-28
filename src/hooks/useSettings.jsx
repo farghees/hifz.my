@@ -1,0 +1,62 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { DEFAULT_REPEAT, normalizeRepeat, serializeRepeat } from '../lib/repeat.js'
+import { readJson, writeJson } from '../lib/storage.js'
+
+export const SETTINGS_KEY = 'hifz.full.settings.v1'
+export const DEFAULT_QARI = 7 // Mishari Rashid al-`Afasy (Murattal), qdc id
+export const SPEEDS = [0.75, 1, 1.25]
+
+export const DEFAULTS = {
+  arabicSize: 34, // px
+  showMs: true,
+  showEn: true,
+  view: 'verse', // 'verse' | 'mushaf'
+  theme: 'system', // 'system' | 'light' | 'dark'
+  reciterId: DEFAULT_QARI,
+  speed: 1,
+  repeat: DEFAULT_REPEAT,
+  autoAdvance: false,
+  follow: true,
+}
+
+function load() {
+  const raw = readJson(SETTINGS_KEY, {})
+  const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) }
+  s.repeat = normalizeRepeat(s.repeat)
+  s.arabicSize = Math.min(64, Math.max(22, Number(s.arabicSize) || DEFAULTS.arabicSize))
+  if (!SPEEDS.includes(s.speed)) s.speed = 1
+  if (!['verse', 'mushaf'].includes(s.view)) s.view = 'verse'
+  if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'system'
+  return s
+}
+
+const Ctx = createContext(null)
+
+export function SettingsProvider({ children }) {
+  const [settings, setSettings] = useState(load)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  useEffect(() => { writeJson(SETTINGS_KEY, { ...settings, repeat: serializeRepeat(settings.repeat) }) }, [settings])
+
+  // theme -> <html data-theme="light|dark">; "system" follows prefers-color-scheme live
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const t = settings.theme === 'system' ? (mq?.matches ? 'dark' : 'light') : settings.theme
+      document.documentElement.dataset.theme = t
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0d1a15' : '#f4ecd9')
+    }
+    apply()
+    mq?.addEventListener?.('change', apply)
+    return () => mq?.removeEventListener?.('change', apply)
+  }, [settings.theme])
+
+  // Arabic size is a CSS variable so changing it never re-renders the verse list
+  useEffect(() => { document.documentElement.style.setProperty('--ar-size', `${settings.arabicSize}px`) }, [settings.arabicSize])
+
+  const set = useCallback((patch) => setSettings((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) })), [])
+  const value = useMemo(() => ({ settings, set, drawerOpen, setDrawerOpen }), [settings, set, drawerOpen])
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export const useSettings = () => useContext(Ctx)

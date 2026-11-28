@@ -1,0 +1,20 @@
+const base = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false }
+const I = (children, props) => <svg {...base} {...props}>{children}</svg>
+
+export const Play = (p) => I(<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none" />, p)
+export const Pause = (p) => I(<><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none" /><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none" /></>, p)
+export const Prev = (p) => I(<><path d="M7 5v14" /><path d="M19 5.5v13L9 12z" fill="currentColor" /></>, p)
+export const Next = (p) => I(<><path d="M17 5v14" /><path d="M5 5.5v13L15 12z" fill="currentColor" /></>, p)
+export const Repeat = (p) => I(<><path d="M17 3l3 3-3 3" /><path d="M4 11V9a3 3 0 013-3h13" /><path d="M7 21l-3-3 3-3" /><path d="M20 13v2a3 3 0 01-3 3H4" /></>, p)
+export const Copy = (p) => I(<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 012-2h9" /></>, p)
+export const Bookmark = ({ filled, ...p }) => I(<path d="M7 4h10a1 1 0 011 1v15l-6-3.8L6 20V5a1 1 0 011-1z" fill={filled ? 'currentColor' : 'none'} />, p)
+export const Leaf = ({ filled, ...p }) => I(<><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14" fill={filled ? 'currentColor' : 'none'} /><path d="M5 19c3-4 6-7 10-9" stroke={filled ? 'var(--surface, #fff)' : 'currentColor'} /></>, p)
+export const Settings = (p) => I(<><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></>, p)
+export const Search = (p) => I(<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>, p)
+export const Close = (p) => I(<path d="M6 6l12 12M18 6L6 18" />, p)
+export const ChevronUp = (p) => I(<path d="M6 15l6-6 6 6" />, p)
+export const ChevronLeft = (p) => I(<path d="M15 6l-6 6 6 6" />, p)
+export const ChevronRight = (p) => I(<path d="M9 6l6 6-6 6" />, p)
+export const Compass = (p) => I(<><circle cx="12" cy="12" r="8.5" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>, p)
+export const Rows = (p) => I(<><path d="M4 6h16M4 12h16M4 18h10" /></>, p)
+export const Page = (p) => I(<><path d="M6 4h9l3 3v13H6z" /><path d="M9 11h6M9 15h6" /></>, p)

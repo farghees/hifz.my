@@ -1,0 +1,31 @@
+import { memo } from 'react'
+import { Bookmark, Copy, Leaf, Play, Repeat } from '../Icons.jsx'
+import StarBadge from '../StarBadge.jsx'
+import LiveWords from './LiveWords.jsx'
+
+/** One ayah card. Memoised on primitives so a playback tick only re-renders 1-2 rows. */
+const Ayah = memo(function Ayah({ s, v, active, bookmarked, memorised, showMs, showEn, actions }) {
+  return (
+    <article id={`a-${s}-${v.n}`} data-s={s} data-n={v.n}
+      className={'ayah' + (active ? ' active' : '') + (memorised ? ' memorised' : '')}
+      aria-label={`Ayat ${s}:${v.n}`} aria-current={active ? 'true' : undefined}>
+      <header className="ayah-head">
+        <StarBadge n={v.n} small label={`Ayat ${v.n}`} />
+        {v.sj && <span className="chip sajdah" title="Ayat sajdah">۩ Sajdah</span>}
+        {memorised && <span className="chip mem">Dihafal</span>}
+        <div className="ayah-actions" role="toolbar" aria-label={`Tindakan untuk ayat ${v.n}`}>
+          <button className="act" onClick={() => actions.play(s, v.n)} aria-label={`Main dari ayat ${v.n}`} title="Main dari sini"><Play /></button>
+          <button className="act" onClick={() => actions.repeat(s, v.n)} aria-label={`Ulang ayat ${v.n}`} title="Ulang ayat ini"><Repeat /></button>
+          <button className="act" onClick={() => actions.copy(s, v.n)} aria-label={`Salin ayat ${v.n}`} title="Salin"><Copy /></button>
+          <button className={'act' + (bookmarked ? ' on' : '')} onClick={() => actions.bookmark(s, v.n)} aria-pressed={bookmarked} aria-label={`Penanda ayat ${v.n}`} title="Penanda"><Bookmark filled={bookmarked} /></button>
+          <button className={'act' + (memorised ? ' on' : '')} onClick={() => actions.memorise(s, v.n, !memorised)} aria-pressed={memorised} aria-label={`Tandakan ayat ${v.n} sebagai hafal`} title="Hafal"><Leaf filled={memorised} /></button>
+        </div>
+      </header>
+      <p className="ar" lang="ar" dir="rtl">{active ? <LiveWords text={v.a} /> : v.a}</p>
+      {showMs && v.m && <p className="tr tr-ms" lang="ms">{v.m}</p>}
+      {showEn && v.e && <p className="tr tr-en" lang="en">{v.e}</p>}
+    </article>
+  )
+})
+
+export default Ayah

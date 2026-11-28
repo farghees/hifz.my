@@ -1,0 +1,24 @@
+import { useMemo } from 'react'
+import { useParams } from 'react-router-dom'
+import Reader from '../components/reader/Reader.jsx'
+import { useChapters } from '../hooks/useData.jsx'
+import { useTitle } from '../hooks/useTitle.js'
+import { rangesForSurah } from '../lib/indexes.js'
+import NotFound from './NotFound.jsx'
+
+export default function SurahPage() {
+  const { id: rawId, ayah: rawAyah } = useParams()
+  const { chapters } = useChapters()
+  const id = /^\d+$/.test(rawId) ? Number(rawId) : 0
+  const ch = chapters.find((c) => c.id === id)
+  const ayah = /^\d+$/.test(rawAyah ?? '') ? Number(rawAyah) : null
+  useTitle(ch ? `${ch.name} (${ch.ar})` : 'Surah')
+  const ranges = useMemo(() => rangesForSurah(chapters, id), [chapters, id])
+  if (!ch) return <NotFound what="Surah" />
+  const link = (c, sub) => (c ? { to: `/surah/${c.id}`, label: `${c.id}. ${c.name}`, sub } : null)
+  const target = ayah && ayah >= 1 && ayah <= ch.n ? { s: id, n: ayah } : null
+  return (
+    <Reader kind="surah" id={id} ranges={ranges} target={target}
+      pager={{ prev: link(chapters.find((c) => c.id === id - 1), 'Surah sebelum'), next: link(chapters.find((c) => c.id === id + 1), 'Surah seterusnya'), label: 'Navigasi surah' }} />
+  )
+}

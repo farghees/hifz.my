@@ -11,7 +11,7 @@
 
 export const AYAH_COUNTS = [1, 3, 5, 10, Infinity]
 export const RANGE_LOOPS = [2, 3, 5, 10, Infinity]
-export const DEFAULT_REPEAT = { mode: 'off', count: 3, from: 1, to: 1, loops: Infinity }
+export const DEFAULT_REPEAT = { mode: 'off', count: 3, from: 1, to: 1, loops: Infinity, chapter: null }
 
 /** Clamp/repair a persisted repeat config. maxAyah = ayah count of the current chapter (optional). */
 export function normalizeRepeat(r = {}, maxAyah = Infinity) {
@@ -22,8 +22,15 @@ export function normalizeRepeat(r = {}, maxAyah = Infinity) {
   if (from > to) [from, to] = [to, from]
   const count = r.count === Infinity || r.count === 'inf' ? Infinity : num(r.count, 3)
   const loops = r.loops === Infinity || r.loops === 'inf' || r.loops == null ? Infinity : Math.max(2, num(r.loops, 2))
-  return { mode, count, from, to, loops }
+  const chapter = Number.isInteger(r.chapter) ? r.chapter : null
+  return { mode, count, from, to, loops, chapter }
 }
+
+/** Infinity is not JSON-safe (it serialises to null) — store it as 'inf'. */
+export const serializeRepeat = (r) => ({ ...r, count: r.count === Infinity ? 'inf' : r.count, loops: r.loops === Infinity ? 'inf' : r.loops })
+
+/** A range loop only applies inside the chapter it was set for. */
+export const effectiveRepeat = (r, chapter) => (r.mode === 'range' && r.chapter && r.chapter !== chapter ? { ...r, mode: 'off' } : r)
 
 /**
  * @param state  { index, plays }  index = timings index of the ayah that just ended,
