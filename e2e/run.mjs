@@ -10,6 +10,7 @@ import intro from './suite-intro.mjs'
 import misc from './suite-misc.mjs'
 import r2 from './suite-r2.mjs'
 import statics from './suite-static.mjs'
+import tajweed from './suite-tajweed.mjs'
 
 await statics()
 await arfont()
@@ -18,6 +19,7 @@ await intro()
 await r2()
 await excerpt()
 await misc()
+await tajweed()
 
 await browser.close()
 const failed = results.filter((r) => !r.ok)

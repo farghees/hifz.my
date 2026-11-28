@@ -63,6 +63,9 @@
   --hero-gold: #e0b862;
   --scrim: #04070f;
   --grain-opacity: 0.06;
+  /* tajweed rule colours (index = rule code in lib/tajweed.js). Each >= 4.5:1 on paper / paper-2 / surface / wash / in-range tint */
+  --tj-0: #98adc7; --tj-1: #afa4c6; --tj-2: #8ab4b4; --tj-3: #f28e42; --tj-4: #cba729; --tj-5: #fe7f78; --tj-6: #ff75aa; --tj-7: #7daafd; --tj-8: #60c473; --tj-9: #9bb940; --tj-10: #24c1c9; --tj-11: #4eb8e9; --tj-12: #35c5a1; --tj-13: #e484d0; --tj-14: #fa7f91; --tj-15: #aa9afc; --tj-16: #ce88f7;
+  --tj-hl-pct: 12%; /* current-word highlight strength while tajweed colours are on (keeps every colour >= 4.5:1 on it) */
 }
 
 :root[data-theme='light'] {
@@ -96,6 +99,8 @@
   --hero-gold: #e0b862;
   --scrim: #060a18;
   --grain-opacity: 0.07;
+  --tj-0: #52657d; --tj-1: #675d7c; --tj-2: #446c6b; --tj-3: #964d09; --tj-4: #786107; --tj-5: #b02a2d; --tj-6: #af1863; --tj-7: #305eb7; --tj-8: #00782d; --tj-9: #586d03; --tj-10: #007176; --tj-11: #076c92; --tj-12: #08745d; --tj-13: #943b84; --tj-14: #a6344c; --tj-15: #654db6; --tj-16: #833ea7;
+  --tj-hl-pct: 5%;
 }
 
 @media (min-width: 720px) { :root { --gutter: 28px; --header-h: 68px; } }

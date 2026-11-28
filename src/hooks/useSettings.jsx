@@ -22,6 +22,8 @@ export const DEFAULTS = {
   keepAwake: true, // Screen Wake Lock while playing / reading
   reciteBismillah: true, // recite the reciter's Bismillah before a surah (the QDC chapter files omit it)
   reciteTaawwudh: true, // recite the Ta'awwudh before a playlist excerpt (petikan) that starts after ayah 1
+  tajweed: false, // "Tajwid berwarna": colour the tajweed rules in the Arabic text (off: the text looks as it always did)
+  wordAudio: true, // "Ketik perkataan untuk dengar": tapping a word plays that word's clip (quran.com word-by-word audio)
 }
 
 function load() {
@@ -31,6 +33,8 @@ function load() {
   s.arabicFont = normalizeArabicFont(s.arabicFont)
   s.reciteBismillah = s.reciteBismillah !== false
   s.reciteTaawwudh = s.reciteTaawwudh !== false
+  s.tajweed = s.tajweed === true
+  s.wordAudio = s.wordAudio !== false
   s.arabicSize = Math.min(64, Math.max(22, Number(s.arabicSize) || DEFAULTS.arabicSize))
   if (!SPEEDS.includes(s.speed)) s.speed = 1
   if (!['verse', 'mushaf'].includes(s.view)) s.view = 'verse'

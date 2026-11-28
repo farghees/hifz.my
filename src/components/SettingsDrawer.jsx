@@ -4,6 +4,7 @@ import { SAMPLE } from '../lib/sampleText.js'
 import Bi from './Bi.jsx'
 import Modal from './Modal.jsx'
 import ReciterSelect from './ReciterSelect.jsx'
+import TajweedLegend from './reader/TajweedLegend.jsx'
 import { Segmented, Switch } from './Toggle.jsx'
 
 export default function SettingsDrawer() {
@@ -32,6 +33,13 @@ export default function SettingsDrawer() {
         <h3><Bi ms="Terjemahan" en="Translations" /></h3>
         <Switch label="Bahasa Melayu" hint="Abdullah Muhammad Basmeih" checked={settings.showMs} onChange={(v) => set({ showMs: v })} />
         <Switch label="English" hint="Saheeh International" checked={settings.showEn} onChange={(v) => set({ showEn: v })} />
+      </section>
+
+      <section className="set-group">
+        <h3><Bi ms="Bantuan mengaji" en="Learning aids" /></h3>
+        <Switch label="Tajwid berwarna" hint="Colour-coded tajweed rules in the Arabic text" checked={settings.tajweed} onChange={(v) => set({ tajweed: v })} />
+        {settings.tajweed && <TajweedLegend className="in-drawer" />}
+        <Switch label="Ketik perkataan untuk dengar" hint="Tap a word to hear it (quran.com word-by-word audio). In Mushaf view the ۝ mark still plays the ayah" checked={settings.wordAudio} onChange={(v) => set({ wordAudio: v })} />
       </section>
 
       <section className="set-group">

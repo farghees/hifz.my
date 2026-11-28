@@ -19,6 +19,8 @@ export const loadChapters = () => getJson('data/chapters.json')
 export const loadSurah = (id) => getJson(`data/surah/${id}.json`)
 export const loadJuzIndex = () => getJson('data/juz.json')
 export const loadPageIndex = () => getJson('data/pages.json')
+/** Tajweed rule ranges of one surah ({ id, v: [[a, q], ...] }, see lib/tajweed.js). Fetched only while "Tajwid berwarna" is on. */
+export const loadTajweed = (id) => getJson(`data/tajweed/${id}.json`)
 
 /**
  * ranges: [{ s, f, t }] -> [{ s, f, t, verses: [...] }] (one block per range, verses sliced).

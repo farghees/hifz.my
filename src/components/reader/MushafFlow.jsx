@@ -1,15 +1,16 @@
 import { Fragment } from 'react'
 import { useSettings } from '../../hooks/useSettings.jsx'
 import { endMark, verseArabic } from '../../lib/arabicText.js'
-import LiveWords from './LiveWords.jsx'
+import LiveWords, { StaticWords } from './LiveWords.jsx'
 import SurahHeading, { Bismillah } from './SurahHeading.jsx'
 
 /**
  * Mushaf-style reading: Arabic only, continuous flow, grouped by page_number with page separators.
  * Surah headings/bismillah interrupt the flow exactly where a surah begins.
  */
-export default function MushafFlow({ blocks, chapters, active, bismillahOn = null, onPlay, showHeadings }) {
+export default function MushafFlow({ blocks, chapters, active, bismillahOn = null, onPlay, showHeadings, tajweed }) {
   const { settings } = useSettings()
+  const tap = settings.wordAudio // a tap on a word plays the word; a tap elsewhere on the ayah still plays the ayah (as before)
   const out = []
   let page = null
   let juz = null
@@ -37,9 +38,11 @@ export default function MushafFlow({ blocks, chapters, active, bismillahOn = nul
       if (!run) run = { key: `r-${b.s}-${v.n}`, items: [] }
       const on = active === `${b.s}:${v.n}`
       const { text, field } = verseArabic(v, settings.arabicFont)
+      const flat = tajweed?.get(b.s)?.[v.n - 1]?.[field === 'q' ? 1 : 0]
       run.items.push(
-        <span key={v.n} id={`a-${b.s}-${v.n}`} data-s={b.s} data-n={v.n} className={'mv' + (on ? ' active' : '')} onClick={() => onPlay(b.s, v.n)}>
-          {on ? <LiveWords text={text} field={field} /> : text}{' '}
+        <span key={v.n} id={`a-${b.s}-${v.n}`} data-s={b.s} data-n={v.n} className={'mv' + (on ? ' active' : '')}
+          onClick={(e) => { if (!(tap && e.target.closest?.('[data-w]'))) onPlay(b.s, v.n) }}>
+          {on ? <LiveWords s={b.s} n={v.n} text={text} field={field} flat={flat} tap={tap} /> : <StaticWords s={b.s} n={v.n} text={text} field={field} flat={flat} tap={tap} />}{' '}
           <button className="end-mark" onClick={(e) => { e.stopPropagation(); onPlay(b.s, v.n) }} aria-label={`Main dari ayat ${v.n}`}>{endMark(v.n, field)}</button>{' '}
         </span>,
       )

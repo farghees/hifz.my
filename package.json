@@ -13,6 +13,8 @@
     "e2e": "node e2e/run.mjs",
     "gen-word-segmentation": "node scripts/gen-word-segmentation.mjs",
     "verify-data": "node scripts/verify-data.mjs",
+    "verify-word-audio": "node scripts/verify-word-audio.mjs",
+    "fetch-tajweed": "node scripts/fetch-tajweed.mjs",
     "gen-sample-text": "node scripts/gen-sample-text.mjs",
     "probe-bismillah": "node scripts/probe-bismillah.mjs"
   },

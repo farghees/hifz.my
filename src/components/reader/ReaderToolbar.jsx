@@ -16,6 +16,10 @@ export default function ReaderToolbar({ surah }) {
           <button className={'chip-btn' + (settings.showEn ? ' on' : '')} aria-pressed={settings.showEn} onClick={() => set({ showEn: !settings.showEn })}>English</button>
         </div>
       )}
+      <div className="chips" role="group" aria-label="Bantuan mengaji">
+        <button className={'chip-btn' + (settings.tajweed ? ' on' : '')} aria-pressed={settings.tajweed} onClick={() => set({ tajweed: !settings.tajweed })} title="Tajwid berwarna">Tajwid</button>
+        <button className={'chip-btn' + (settings.wordAudio ? ' on' : '')} aria-pressed={settings.wordAudio} onClick={() => set({ wordAudio: !settings.wordAudio })} title="Ketik perkataan untuk dengar">Dengar kata</button>
+      </div>
       {surah && (
         <label className="jump-select">
           <span><Bi ms="Ayat" en="Jump" /></span>

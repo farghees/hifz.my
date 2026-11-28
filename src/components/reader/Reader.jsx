@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useChapters, useBlocks } from '../../hooks/useData.jsx'
 import { usePlayer } from '../../hooks/usePlayer.jsx'
 import { useProgress, useProgressActions } from '../../hooks/useProgress.js'
 import { sliceBlocks } from '../../lib/indexes.js'
 import { useFollowScroll, useProgressiveCount, useReadTracking, useScrollToTarget } from '../../hooks/useReaderEffects.js'
 import { useSettings } from '../../hooks/useSettings.jsx'
+import { useTajweed } from '../../hooks/useTajweed.js'
+import { useWordAudio } from '../../hooks/useWordAudio.js'
 import { hasInRanges } from '../../lib/ranges.js'
 import { formatCopy } from '../../lib/text.js'
 import { useToast } from '../Toast.jsx'
@@ -14,6 +16,7 @@ import MemorisePanel from './MemorisePanel.jsx'
 import MushafFlow from './MushafFlow.jsx'
 import ReaderPager from './ReaderPager.jsx'
 import ReaderToolbar from './ReaderToolbar.jsx'
+import TajweedLegend from './TajweedLegend.jsx'
 import SurahHeading, { Bismillah } from './SurahHeading.jsx'
 
 /**
@@ -50,6 +53,14 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
   useReadTracking(listRef, [ready, kind, id, settings.view, count])
   useFollowScroll(ui.chapter, ui.ayah, settings.follow && ui.playing)
 
+  const tajweed = useTajweed(shown, settings.tajweed)
+  const playWord = useWordAudio()
+  const lastTajweedStatus = useRef('off')
+  useEffect(() => {
+    if (tajweed.status === 'error' && lastTajweedStatus.current !== 'error') toast('Tajwid berwarna tidak dapat dimuatkan. Semak sambungan internet anda.')
+    lastTajweedStatus.current = tajweed.status
+  }, [tajweed.status, toast])
+
   const byKey = useMemo(() => {
     const m = new Map()
     for (const b of blocks) for (const v of b.verses) m.set(`${b.s}:${v.n}`, v)
@@ -73,6 +84,20 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
   }), [playAyah, repeatAyah, bookmark, memorise, byKey, chapters, toast])
   const closeExcerpt = useMemo(() => () => setExcerpt(null), [])
 
+  // Tap-to-hear: ONE delegated click handler for the whole list (a word span carries data-w = its 1-based index; its ayah carries
+  // data-s / data-n). Ignored while text is being selected, so copying Arabic still works.
+  const onBodyClick = useCallback((e) => {
+    if (!settingsRef.current.wordAudio) return
+    const word = e.target.closest?.('[data-w]')
+    if (!word || window.getSelection?.()?.toString()) return
+    const host = word.closest('[data-s][data-n]')
+    if (!host) return
+    const s = Number(host.dataset.s)
+    const n = Number(host.dataset.n)
+    const verse = byKey.get(`${s}:${n}`)
+    if (verse) playWord(s, n, Number(word.dataset.w), verse.a)
+  }, [byKey, playWord])
+
   const activeKey = ui.chapter && ui.ayah ? `${ui.chapter}:${ui.ayah}` : null
   const surah = kind === 'surah' ? chapters.find((c) => c.id === id) : null
 
@@ -82,6 +107,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
       {surah && <SurahHeading ch={surah} />}
       {surah && ready && <MemorisePanel ch={surah} />}
       <ReaderToolbar surah={surah} />
+      {settings.tajweed && <TajweedLegend />}
 
       {status === 'loading' && <div className="skeleton" aria-busy="true" aria-label="Memuatkan"><i /><i /><i /><i /></div>}
       {status === 'error' && (
@@ -92,7 +118,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
       )}
 
       {ready && (
-        <div ref={listRef} className={'reader-body ' + (verseMode ? 'is-verse' : 'is-mushaf')}>
+        <div ref={listRef} onClick={onBodyClick} className={'reader-body ' + (verseMode ? 'is-verse' : 'is-mushaf') + (settings.wordAudio ? ' wt' : '') + (settings.tajweed ? ' tj-on' : '')}>
           {verseMode ? shown.map((b) => {
             const ch = chapters.find((c) => c.id === b.s)
             const memRanges = progress.surahs[b.s]?.memorised ?? []
@@ -103,7 +129,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
                 {b.f > 1 && kind !== 'surah' && ch && <p className="continues">{ch.name} · sambungan dari ayat {b.f}</p>}
                 <div className="ayat">
                   {b.verses.map((v) => (
-                    <Ayah key={v.n} s={b.s} v={v} actions={actions} showMs={settings.showMs} showEn={settings.showEn} arFont={settings.arabicFont}
+                    <Ayah key={v.n} s={b.s} v={v} actions={actions} showMs={settings.showMs} showEn={settings.showEn} arFont={settings.arabicFont} tap={settings.wordAudio} tj={tajweed.rows.get(b.s)?.[v.n - 1]}
                       active={activeKey === `${b.s}:${v.n}`}
                       inRange={Boolean(target && target.to > target.n && target.s === b.s && v.n >= target.n && v.n <= target.to)}
                       bookmarked={Boolean(progress.bookmarks[`${b.s}:${v.n}`] && !progress.bookmarks[`${b.s}:${v.n}`].del)}
@@ -112,7 +138,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
                 </div>
               </section>
             )
-          }) : <MushafFlow blocks={shown} chapters={chapters} active={activeKey} bismillahOn={ui.intro === 'bismillah' ? ui.chapter : null} onPlay={actions.play} showHeadings={kind !== 'surah'} />}
+          }) : <MushafFlow blocks={shown} chapters={chapters} active={activeKey} bismillahOn={ui.intro === 'bismillah' ? ui.chapter : null} onPlay={actions.play} showHeadings={kind !== 'surah'} tajweed={tajweed.rows} />}
         </div>
       )}
       {pager && <ReaderPager {...pager} />}
