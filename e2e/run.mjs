@@ -4,6 +4,7 @@
 // E2E_ONLY="regex" runs only the checks whose name matches.
 import { browser, results, t0 } from './helpers.mjs'
 import audio from './suite-audio.mjs'
+import excerpt from './suite-excerpt.mjs'
 import misc from './suite-misc.mjs'
 import r2 from './suite-r2.mjs'
 import statics from './suite-static.mjs'
@@ -11,6 +12,7 @@ import statics from './suite-static.mjs'
 await statics()
 await audio()
 await r2()
+await excerpt()
 await misc()
 
 await browser.close()

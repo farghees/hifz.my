@@ -27,3 +27,4 @@ export const Trash = (p) => I(<><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 
 export const Grip = (p) => I(<><circle cx="9" cy="6" r="1.300" fill="currentColor" /><circle cx="15" cy="6" r="1.300" fill="currentColor" /><circle cx="9" cy="12" r="1.300" fill="currentColor" /><circle cx="15" cy="12" r="1.300" fill="currentColor" /><circle cx="9" cy="18" r="1.300" fill="currentColor" /><circle cx="15" cy="18" r="1.300" fill="currentColor" /></>, p)
 export const SkipBack = (p) => I(<><path d="M5 5v14" /><path d="M19 5.500v13L9 12z" fill="currentColor" /></>, p)
 export const SkipForward = (p) => I(<><path d="M19 5v14" /><path d="M5 5.500v13L15 12z" fill="currentColor" /></>, p)
+export const Excerpt = (p) => I(<><path d="M4 6h16M4 11h9" /><path d="M4 16h6" /><path d="M17 14v6M14 17h6" /></>, p)

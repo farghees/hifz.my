@@ -5,6 +5,7 @@ import Header from './components/Header.jsx'
 import PlayerBar from './components/PlayerBar.jsx'
 import SettingsDrawer from './components/SettingsDrawer.jsx'
 import { ToastProvider } from './components/Toast.jsx'
+import { ayahParam } from './lib/excerpt.js'
 import { ChaptersProvider, useChapters } from './hooks/useData.jsx'
 import { PlayerProvider } from './hooks/usePlayer.jsx'
 import { SettingsProvider, useSettings } from './hooks/useSettings.jsx'
@@ -65,9 +66,9 @@ function PlayerRoot({ children }) {
   const { settings } = useSettings()
   const ref = useRef({})
   ref.current = { pathname: loc.pathname, follow: settings.follow, navigate }
-  const onAutoAdvance = (from, to) => {
+  const onAutoAdvance = (from, to, item) => {
     const { pathname, follow, navigate: nav } = ref.current
-    if (follow && new RegExp(`^/surah/${from}(/|$)`).test(pathname)) nav(`/surah/${to}`)
+    if (follow && new RegExp(`^/surah/${from}(/|$)`).test(pathname)) nav(item?.kind === 'range' ? `/surah/${to}/${ayahParam(item.from, item.to)}` : `/surah/${to}`)
   }
   return <PlayerProvider onAutoAdvance={onAutoAdvance}>{children}</PlayerProvider>
 }

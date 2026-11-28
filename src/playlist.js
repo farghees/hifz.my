@@ -1,12 +1,16 @@
 // Playlist ("Senarai Main") document — same load / save / merge shape as progress.js so a future
 // Google-login sync can treat both identically:  merged = mergePlaylists(local, remote).
 //
-// { v: 1, updatedAt: ms, items: [surahId, ...] (ordered, unique), repeat: bool, shuffle: bool,
+// { v: 2, updatedAt: ms, items: [item, ...] (ordered, unique by id), repeat: bool, shuffle: bool,
 //   starterDismissed: bool }
+// item = { id, kind: 'surah', surah } | { id, kind: 'range', surah, from, to }   (see lib/playlistItems.js)
+// v1 stored `items: [surahId, ...]`; sanitizePlaylist() migrates that on load/merge (same storage key),
+// so nobody loses their list and an old device's document still merges.
 import { createDocStore } from './lib/docStore.js'
+import { sanitizeItem, surahItem } from './lib/playlistItems.js'
 import { readJson, safeStorage, writeJson } from './lib/storage.js'
 
-export const PLAYLIST_VERSION = 1
+export const PLAYLIST_VERSION = 2
 export const PLAYLIST_KEY = 'hifz.full.playlist.v1'
 
 export const emptyPlaylist = () => ({ v: PLAYLIST_VERSION, updatedAt: 0, items: [], repeat: false, shuffle: false, starterDismissed: false })
@@ -16,8 +20,9 @@ export function sanitizePlaylist(raw) {
   if (!raw || typeof raw !== 'object') return out
   out.updatedAt = Number(raw.updatedAt) || 0
   const seen = new Set()
-  for (const id of Array.isArray(raw.items) ? raw.items : []) {
-    if (Number.isInteger(id) && id >= 1 && id <= 114 && !seen.has(id)) { seen.add(id); out.items.push(id) }
+  for (const r of Array.isArray(raw.items) ? raw.items : []) {
+    const item = sanitizeItem(r)
+    if (item && !seen.has(item.id)) { seen.add(item.id); out.items.push(item) }
   }
   out.repeat = Boolean(raw.repeat)
   out.shuffle = Boolean(raw.shuffle)
@@ -30,14 +35,18 @@ export const savePlaylist = (p, storage = safeStorage()) => writeJson(PLAYLIST_K
 
 const touch = (p, patch, now) => ({ ...p, ...patch, updatedAt: now })
 
-export const hasItem = (p, id) => p.items.includes(id)
-export const addItems = (p, ids, now = Date.now()) => {
-  const fresh = ids.filter((id, i) => !p.items.includes(id) && ids.indexOf(id) === i)
+export const hasItem = (p, id) => p.items.some((i) => i.id === id)
+export const hasSurah = (p, surah) => hasItem(p, surahItem(surah).id)
+/** Append items that are not in the list yet (same id = same item). Returns `p` itself when nothing is new. */
+export const addItems = (p, items, now = Date.now()) => {
+  const have = new Set(p.items.map((i) => i.id))
+  const fresh = items.filter((i) => !have.has(i.id) && have.add(i.id))
   return fresh.length ? touch(p, { items: [...p.items, ...fresh] }, now) : p
 }
-export const addItem = (p, id, now) => addItems(p, [id], now)
-export const removeItem = (p, id, now = Date.now()) => (hasItem(p, id) ? touch(p, { items: p.items.filter((x) => x !== id) }, now) : p)
-export const toggleItem = (p, id, now) => (hasItem(p, id) ? removeItem(p, id, now) : addItem(p, id, now))
+export const addItem = (p, item, now) => addItems(p, [item], now)
+export const removeItem = (p, id, now = Date.now()) => (hasItem(p, id) ? touch(p, { items: p.items.filter((i) => i.id !== id) }, now) : p)
+/** The heart on a surah: adds / removes the whole-surah item only (excerpts of it stay). */
+export const toggleSurah = (p, surah, now) => (hasSurah(p, surah) ? removeItem(p, surahItem(surah).id, now) : addItem(p, surahItem(surah), now))
 export const clearItems = (p, now = Date.now()) => (p.items.length ? touch(p, { items: [] }, now) : p)
 
 /** Move the item at index `from` to index `to` (clamped). */

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useChapters, useBlocks } from '../../hooks/useData.jsx'
 import { usePlayer } from '../../hooks/usePlayer.jsx'
 import { useProgress, useProgressActions } from '../../hooks/useProgress.js'
@@ -9,6 +9,7 @@ import { hasInRanges } from '../../lib/ranges.js'
 import { formatCopy } from '../../lib/text.js'
 import { useToast } from '../Toast.jsx'
 import Ayah from './Ayah.jsx'
+import ExcerptDialog from './ExcerptDialog.jsx'
 import MemorisePanel from './MemorisePanel.jsx'
 import MushafFlow from './MushafFlow.jsx'
 import ReaderPager from './ReaderPager.jsx'
@@ -17,7 +18,7 @@ import SurahHeading, { Bismillah } from './SurahHeading.jsx'
 
 /**
  * Generic reader for any list of ranges (a surah, a juz, a mushaf page).
- * kind: 'surah' | 'juz' | 'page'; target: { s, n } deep-link ayah or null.
+ * kind: 'surah' | 'juz' | 'page'; target: { s, n, to } deep-link ayah (or range n..to) or null.
  */
 export default function Reader({ kind, id, ranges, target, header, pager }) {
   const { settings } = useSettings()
@@ -28,6 +29,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
   const { bookmark, memorise } = useProgressActions()
   const toast = useToast()
   const listRef = useRef(null)
+  const [excerpt, setExcerpt] = useState(null) // { ch, n } while the "Simpan petikan" dialog is open
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const ready = status === 'ok' && blocks.length > 0
@@ -59,6 +61,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
     repeat: (s, n) => { repeatAyah(s, n); toast(`Mengulang ayat ${s}:${n}`) },
     bookmark: (s, n) => bookmark(s, n),
     memorise: (s, n, on) => memorise(s, n, n, on),
+    excerpt: (s, n) => { const ch = chapters.find((c) => c.id === s); if (ch) setExcerpt({ ch, n }) },
     copy: async (s, n) => {
       const v = byKey.get(`${s}:${n}`)
       const ch = chapters.find((c) => c.id === s)
@@ -68,6 +71,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
       try { await navigator.clipboard.writeText(text); toast('Ayat disalin') } catch { toast('Tidak dapat menyalin') }
     },
   }), [playAyah, repeatAyah, bookmark, memorise, byKey, chapters, toast])
+  const closeExcerpt = useMemo(() => () => setExcerpt(null), [])
 
   const activeKey = ui.chapter && ui.ayah ? `${ui.chapter}:${ui.ayah}` : null
   const surah = kind === 'surah' ? chapters.find((c) => c.id === id) : null
@@ -101,6 +105,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
                   {b.verses.map((v) => (
                     <Ayah key={v.n} s={b.s} v={v} actions={actions} showMs={settings.showMs} showEn={settings.showEn}
                       active={activeKey === `${b.s}:${v.n}`}
+                      inRange={Boolean(target && target.to > target.n && target.s === b.s && v.n >= target.n && v.n <= target.to)}
                       bookmarked={Boolean(progress.bookmarks[`${b.s}:${v.n}`] && !progress.bookmarks[`${b.s}:${v.n}`].del)}
                       memorised={hasInRanges(memRanges, v.n)} />
                   ))}
@@ -111,6 +116,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
         </div>
       )}
       {pager && <ReaderPager {...pager} />}
+      <ExcerptDialog target={excerpt} onClose={closeExcerpt} />
     </div>
   )
 }

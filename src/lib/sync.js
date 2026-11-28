@@ -5,16 +5,19 @@
 //   handled  index whose end was already processed (avoids double-firing)
 //   expected index we anticipate next (natural advance keeps range-loop counters; a seek resets)
 // Returns { state, effects } where effects are executed by the caller:
-//   { type: 'seek', ms }  { type: 'ayah', ayah }  { type: 'listened', ayah }
+//   { type: 'seek', ms }  { type: 'ayah', ayah }  { type: 'listened', ayah }  { type: 'rangeEnd' }
+// `stopAfter` (an ayah number, optional) makes a playlist excerpt end: once the end of that ayah is
+// reached and no repeat/loop seeks back, 'rangeEnd' fires exactly once (a plain threshold test, so a
+// late/throttled tick that jumped past the end still ends the range).
 import { nextOnEnd } from './repeat.js'
 import { findAyahIndex } from './timing.js'
 
 export const SEEK_TOL_MS = 40 // an mp3 seek can land a few ms early; don't flip to the previous ayah
 export const END_GUARD_MS = 80 // fire the end-of-ayah logic this long (x playback rate) before `to`
 
-export const freshSync = () => ({ idx: null, handled: null, expected: null, plays: 0, lastT: 0 })
+export const freshSync = () => ({ idx: null, handled: null, expected: null, plays: 0, lastT: 0, rangeFired: false })
 
-export function stepSync(prev, tMs, timings, repeat, rate = 1) {
+export function stepSync(prev, tMs, timings, repeat, rate = 1, stopAfter = null) {
   const s = { ...prev }
   const effects = []
   const ayahs = timings.map((t) => t.ayah)
@@ -47,5 +50,9 @@ export function stepSync(prev, tMs, timings, repeat, rate = 1) {
   }
   const cur = s.idx >= 0 ? timings[s.idx] : null
   if (cur && s.handled !== s.idx && tMs >= cur.to - END_GUARD_MS * rate) finish(s.idx)
+  if (stopAfter != null && !s.rangeFired && !effects.some((e) => e.type === 'seek')) {
+    const last = timings[ayahs.indexOf(stopAfter)]
+    if (last && tMs >= last.to - END_GUARD_MS * rate) { s.rangeFired = true; effects.push({ type: 'rangeEnd' }) }
+  }
   return { state: s, effects }
 }

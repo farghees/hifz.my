@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useChapters } from '../../hooks/useData.jsx'
+import { ayahParam, formatAyahRange } from '../../lib/excerpt.js'
 import { listBookmarks } from '../../progress.js'
 import { useProgress } from '../../hooks/useProgress.js'
 
@@ -13,9 +14,9 @@ export default function BookmarkList() {
         const c = chapters.find((x) => x.id === b.surah)
         return (
           <li key={b.key}>
-            <Link to={`/surah/${b.surah}/${b.ayah}`} className="bm-item">
+            <Link to={`/surah/${b.surah}/${ayahParam(b.from, b.to)}`} className="bm-item">
               <strong>{c?.name}</strong>
-              <span>ayat {b.ayah}</span>
+              <span>{b.surah}:{formatAyahRange(b.from, b.to)}</span>
               <span className="muted small">{new Date(b.t).toLocaleDateString('ms-MY')}</span>
             </Link>
           </li>

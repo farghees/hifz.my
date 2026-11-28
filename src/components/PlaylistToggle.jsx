@@ -1,10 +1,11 @@
 import { usePlaylist, usePlaylistActions } from '../hooks/usePlaylist.js'
+import { hasSurah } from '../playlist.js'
 import { Heart } from './Icons.jsx'
 import { useToast } from './Toast.jsx'
 
 /** Add / remove a surah to the "Senarai Main" playlist. variant: 'icon' | 'chip' */
 export default function PlaylistToggle({ id, name, variant = 'icon', className = '' }) {
-  const on = usePlaylist().items.includes(id)
+  const on = hasSurah(usePlaylist(), id)
   const { toggle } = usePlaylistActions()
   const toast = useToast()
   const label = on ? `Buang ${name} dari Senarai Main` : `Tambah ${name} ke Senarai Main`

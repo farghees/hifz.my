@@ -64,7 +64,7 @@ export function scrollAyahIntoView(el, { force = false, smooth = true } = {}) {
   })
 }
 
-/** Deep link (/surah/2/255): scroll to the ayah once the list is rendered; otherwise scroll to top. */
+/** Deep link (/surah/2/255 or /surah/2/285-286): scroll to the first ayah once the list is rendered and flash the range; otherwise scroll to top. */
 export function useScrollToTarget(target, ready, key) {
   useEffect(() => {
     if (!ready) return
@@ -75,12 +75,13 @@ export function useScrollToTarget(target, ready, key) {
     // layout above the target (fonts, content-visibility estimates) can still shift: settle twice
     const t1 = setTimeout(go, 150)
     const t2 = setTimeout(go, 600)
-    const el = ayahElement(target.s, target.n)
-    el?.classList.add('flash')
-    const t3 = setTimeout(() => el?.classList.remove('flash'), 2600)
-    return () => { cancelled = true; clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); el?.classList.remove('flash') }
+    const els = []
+    for (let n = target.n; n <= (target.to ?? target.n); n++) { const el = ayahElement(target.s, n); if (el) els.push(el) }
+    els.forEach((el) => el.classList.add('flash'))
+    const t3 = setTimeout(() => els.forEach((el) => el.classList.remove('flash')), 2600)
+    return () => { cancelled = true; clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); els.forEach((el) => el.classList.remove('flash')) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, key, target?.s, target?.n])
+  }, [ready, key, target?.s, target?.n, target?.to])
 }
 
 /** Follow-along: keep the playing ayah visible while audio advances. */

@@ -1,7 +1,8 @@
 import { AFASY, activeAyah, assert, audioState, check, expectUrl, go, newPage, poll, waitCount } from './helpers.mjs'
 
 const SHURAIM = 10
-const lsPlaylist = (page) => page.evaluate(() => { page_flush(); return JSON.parse(localStorage.getItem('hifz.full.playlist.v1') || 'null') ; function page_flush() { window.dispatchEvent(new Event('pagehide')) } })
+// stored items are objects since v2; `surahs` is the list of their surah numbers (the old assertions' shape)
+const lsPlaylist = (page) => page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); const d = JSON.parse(localStorage.getItem('hifz.full.playlist.v1') || 'null'); return d && { ...d, surahs: (d.items ?? []).map((i) => i.surah) } })
 const wl = (page) => page.evaluate(() => ({ req: window.__wl.req, rel: window.__wl.rel }))
 
 export default async function run() {
@@ -51,10 +52,10 @@ export default async function run() {
     await poll(async () => (await audioState(page))?.t > 0.3, { what: 'audio' })
     await page.locator('.player .pl-add-sm').click() // player toggle: removes 113 again
     let pl = await lsPlaylist(page)
-    assert(JSON.stringify(pl.items) === '[67]', 'items after header add + player remove: ' + JSON.stringify(pl.items))
+    assert(JSON.stringify(pl.surahs) === '[67]', 'items after header add + player remove: ' + JSON.stringify(pl.surahs))
     await page.locator('.player .pl-add-sm').click()
     pl = await lsPlaylist(page)
-    assert(JSON.stringify(pl.items) === '[67,113]', 'player toggle adds the playing surah: ' + JSON.stringify(pl.items))
+    assert(JSON.stringify(pl.surahs) === '[67,113]', 'player toggle adds the playing surah: ' + JSON.stringify(pl.surahs))
     await page.reload({ waitUntil: 'networkidle' })
     await go(page, '/playlist')
     assert((await page.locator('.pl-row').count()) === 2, 'playlist view lists 2 surahs after reload')
@@ -70,7 +71,7 @@ export default async function run() {
     assert((await lsPlaylist(page))?.items?.length === undefined || (await lsPlaylist(page)).items.length === 0, 'nothing added automatically')
     await page.getByRole('button', { name: 'Tambah set cadangan' }).click()
     await waitCount(page, '.pl-row', 4)
-    const ids = await page.locator('.pl-row').evaluateAll((r) => r.map((x) => Number(x.dataset.id)))
+    const ids = await page.locator('.pl-row').evaluateAll((r) => r.map((x) => Number(x.dataset.surah)))
     assert(JSON.stringify(ids) === '[18,36,56,67]', 'starter order ' + ids)
     await ctx.close()
   })
@@ -79,14 +80,14 @@ export default async function run() {
     const { page, ctx } = await newPage({ playlist: { v: 1, updatedAt: 1, items: [18, 36, 56, 67], repeat: false, shuffle: false, starterDismissed: true } })
     await go(page, '/playlist')
     await waitCount(page, '.pl-row', 4)
-    const order = () => page.locator('.pl-row').evaluateAll((r) => r.map((x) => Number(x.dataset.id)))
+    const order = () => page.locator('.pl-row').evaluateAll((r) => r.map((x) => Number(x.dataset.surah)))
     await page.getByRole('button', { name: 'Naikkan Al-Mulk' }).click()
     assert(JSON.stringify(await order()) === '[18,36,67,56]', 'up button: ' + (await order()))
     await page.getByRole('button', { name: 'Turunkan Al-Kahf' }).click()
     assert(JSON.stringify(await order()) === '[36,18,67,56]', 'down button: ' + (await order()))
     assert(await page.getByRole('button', { name: 'Naikkan Ya-Sin' }).isDisabled(), 'first item cannot move up')
-    assert(JSON.stringify((await lsPlaylist(page)).items) === '[36,18,67,56]', 'order persisted')
-    await page.locator('.pl-row[data-id="56"]').dragTo(page.locator('.pl-row[data-id="36"]'))
+    assert(JSON.stringify((await lsPlaylist(page)).surahs) === '[36,18,67,56]', 'order persisted')
+    await page.locator('.pl-row[data-id="s56"]').dragTo(page.locator('.pl-row[data-id="s36"]'))
     assert(JSON.stringify(await order()) === '[56,36,18,67]', 'drag and drop: ' + (await order()))
     await page.getByRole('button', { name: 'Kosongkan' }).click()
     await page.getByRole('button', { name: /Pasti/ }).click()

@@ -94,3 +94,51 @@ describe('stepSync', () => {
     expect(r.state.handled).toBe(3)
   })
 })
+
+describe('stepSync range end (stopAfter)', () => {
+  const run = (repeat, stopAfter, opts = {}) => {
+    let s = freshSync(); let t = opts.start ?? 0; const ends = []; const trace = []; let seeks = 0
+    const timings = mk()
+    for (let step = 0; step < 3000 && t < 9500; step++) {
+      if (opts.jump && step === opts.jump.step) t = opts.jump.to
+      const r = stepSync(s, t, timings, repeat, 1, stopAfter)
+      s = r.state
+      for (const e of r.effects) { if (e.type === 'seek') { t = e.ms; seeks++ } if (e.type === 'rangeEnd') ends.push(t); if (e.type === 'ayah' && trace.at(-1) !== e.ayah) trace.push(e.ayah) }
+      if (ends.length && !opts.keepGoing) break
+      t += opts.dt ?? 50
+    }
+    return { ends, trace, seeks }
+  }
+  it('does nothing without stopAfter (whole-surah items)', () => {
+    expect(run(R({ mode: 'off' }), null, { keepGoing: true }).ends).toEqual([])
+  })
+  it('fires once at the end of the last ayah of the range, before later ayat are reached', () => {
+    const { ends, trace } = run(R({ mode: 'off' }), 2, { start: 1000 })
+    expect(ends).toHaveLength(1)
+    expect(ends[0]).toBeGreaterThanOrEqual(5000 - 100)
+    expect(ends[0]).toBeLessThan(5000)
+    expect(trace).toEqual([1, 2])
+  })
+  it('fires exactly once even if ticks keep coming (no double advance)', () => {
+    const { ends } = run(R({ mode: 'off' }), 2, { start: 1000, keepGoing: true, dt: 20 })
+    expect(ends).toHaveLength(1)
+  })
+  it('a range that ends on the last ayah of the chapter fires once too', () => {
+    const { ends } = run(R({ mode: 'off' }), 4, { start: 7000, keepGoing: true })
+    expect(ends).toHaveLength(1)
+  })
+  it('late ticks (throttled tab) that jump far past the end still end the range', () => {
+    const { ends } = run(R({ mode: 'off' }), 2, { start: 1000, jump: { step: 5, to: 8000 } })
+    expect(ends).toHaveLength(1)
+  })
+  it('ayah repeat wins: the range only ends after the last ayah has played its count', () => {
+    const { ends, seeks } = run(R({ mode: 'ayah', count: 2 }), 2, { start: 1000 })
+    expect(ends).toHaveLength(1)
+    expect(seeks).toBe(2) // ayah 1 and ayah 2 are each replayed once before the range ends
+  })
+  it('a looping A-B range inside the playlist range keeps looping (no end)', () => {
+    const { ends } = run(R({ mode: 'range', from: 1, to: 2, loops: Infinity }), 2, { start: 1000, keepGoing: true })
+    expect(ends).toEqual([])
+  })
+})
+

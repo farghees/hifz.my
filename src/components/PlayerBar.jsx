@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useChapters } from '../hooks/useData.jsx'
 import { useClock, usePlayer } from '../hooks/usePlayer.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
+import { itemShort } from '../lib/playlistItems.js'
 import { effectiveRepeat } from '../lib/repeat.js'
 import { fmtTime } from '../lib/text.js'
 import { usePlaylist, usePlaylistActions } from '../hooks/usePlaylist.js'
@@ -24,7 +25,7 @@ function Progress({ disabled }) {
 }
 
 export default function PlayerBar() {
-  const { ui, startPoint, toggle, next, prev, retry, reciters, plMode, plPosition, skipSurah } = usePlayer()
+  const { ui, startPoint, toggle, next, prev, retry, reciters, plMode, plItem, plPosition, skipItem } = usePlayer()
   const pl = usePlaylist()
   const plAct = usePlaylistActions()
   const { settings } = useSettings()
@@ -74,11 +75,11 @@ export default function PlayerBar() {
       </div>
       {plMode && chapter && (
         <div className="pl-row-bar" role="group" aria-label="Kawalan Senarai Main">
-          <button className="ctl sm" onClick={() => skipSurah(-1)} aria-label="Surah sebelumnya dalam senarai"><SkipBack /></button>
-          <span className="pl-label">Senarai main: {plPosition ? `${plPosition.pos}/${plPosition.total}` : `–/${pl.items.length}`} · {chapter.name}</span>
+          <button className="ctl sm" onClick={() => skipItem(-1)} aria-label="Surah sebelumnya dalam senarai"><SkipBack /></button>
+          <span className="pl-label">Senarai main: {plPosition ? `${plPosition.pos}/${plPosition.total}` : `–/${pl.items.length}`} · {plItem ? itemShort(plItem, chapters.find((c) => c.id === plItem.surah)?.name ?? chapter.name) : chapter.name}</span>
           <button className={'ctl sm tog' + (pl.shuffle ? ' on' : '')} aria-pressed={pl.shuffle} onClick={() => plAct.setShuffle(!pl.shuffle)} aria-label="Rawak"><Shuffle /></button>
           <button className={'ctl sm tog' + (pl.repeat ? ' on' : '')} aria-pressed={pl.repeat} onClick={() => plAct.setRepeat(!pl.repeat)} aria-label="Ulang senarai"><Repeat /></button>
-          <button className="ctl sm" onClick={() => skipSurah(1)} aria-label="Surah seterusnya dalam senarai"><SkipForward /></button>
+          <button className="ctl sm" onClick={() => skipItem(1)} aria-label="Surah seterusnya dalam senarai"><SkipForward /></button>
         </div>
       )}
       {ui.error && (

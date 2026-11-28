@@ -1,29 +1,44 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addItems, clearItems, createPlaylistStore, emptyPlaylist, hasItem, mergePlaylists, moveItem, removeItem,
-  sanitizePlaylist, setRepeat, setShuffle, toggleItem,
+  addItems, clearItems, createPlaylistStore, emptyPlaylist, hasItem, hasSurah, mergePlaylists, moveItem, removeItem,
+  sanitizePlaylist, setRepeat, setShuffle, toggleSurah,
 } from './playlist.js'
+import { rangeItem, surahItem } from './lib/playlistItems.js'
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) } }
+const S = (...ids) => ids.map(surahItem)
+const ids = (p) => p.items.map((i) => i.id)
 
 describe('playlist document', () => {
-  it('adds unique items in order and toggles', () => {
-    let p = addItems(emptyPlaylist(), [67, 36, 67], 1)
-    expect(p.items).toEqual([67, 36])
-    expect(addItems(p, [36], 2)).toBe(p) // no-op keeps identity
-    p = toggleItem(p, 18, 3)
-    expect(p.items).toEqual([67, 36, 18])
-    p = toggleItem(p, 36, 4)
-    expect(p.items).toEqual([67, 18])
-    expect(hasItem(p, 67)).toBe(true)
+  it('adds unique items in order and toggles whole surahs', () => {
+    let p = addItems(emptyPlaylist(), S(67, 36, 67), 1)
+    expect(ids(p)).toEqual(['s67', 's36'])
+    expect(addItems(p, S(36), 2)).toBe(p) // no-op keeps identity
+    p = toggleSurah(p, 18, 3)
+    expect(ids(p)).toEqual(['s67', 's36', 's18'])
+    p = toggleSurah(p, 36, 4)
+    expect(ids(p)).toEqual(['s67', 's18'])
+    expect(hasSurah(p, 67)).toBe(true)
+    expect(hasItem(p, 's67')).toBe(true)
   })
-  it('reorders (clamped) and removes/clears', () => {
-    let p = addItems(emptyPlaylist(), [1, 2, 3, 4], 1)
-    expect(moveItem(p, 0, 2, 2).items).toEqual([2, 3, 1, 4])
-    expect(moveItem(p, 3, -5, 2).items).toEqual([4, 1, 2, 3])
+  it('keeps range items next to whole surahs; the heart only touches the whole-surah item', () => {
+    let p = addItems(emptyPlaylist(), [rangeItem(2, 285, 286), surahItem(2), rangeItem(2, 255, 255)], 1)
+    expect(ids(p)).toEqual(['r2:285-286', 's2', 'r2:255-255'])
+    expect(addItems(p, [rangeItem(2, 285, 286)], 2)).toBe(p) // same range twice = no-op
+    p = toggleSurah(p, 2, 3)
+    expect(ids(p)).toEqual(['r2:285-286', 'r2:255-255'])
+    expect(hasSurah(p, 2)).toBe(false)
+    p = toggleSurah(p, 2, 4)
+    expect(ids(p)).toEqual(['r2:285-286', 'r2:255-255', 's2'])
+  })
+  it('reorders (clamped) and removes/clears items by id', () => {
+    const p = addItems(emptyPlaylist(), [...S(1, 2), rangeItem(3, 1, 2), surahItem(4)], 1)
+    expect(ids(moveItem(p, 0, 2, 2))).toEqual(['s2', 'r3:1-2', 's1', 's4'])
+    expect(ids(moveItem(p, 3, -5, 2))).toEqual(['s4', 's1', 's2', 'r3:1-2'])
     expect(moveItem(p, 1, 1, 2)).toBe(p)
     expect(moveItem(p, 9, 0, 2)).toBe(p)
-    expect(removeItem(p, 2, 3).items).toEqual([1, 3, 4])
+    expect(ids(removeItem(p, 'r3:1-2', 3))).toEqual(['s1', 's2', 's4'])
+    expect(removeItem(p, 'nope', 3)).toBe(p)
     expect(clearItems(p, 4).items).toEqual([])
   })
   it('stores repeat / shuffle flags', () => {
@@ -32,19 +47,35 @@ describe('playlist document', () => {
   })
   it('sanitizes junk (bad ids, duplicates, non-objects)', () => {
     expect(sanitizePlaylist('x')).toEqual(emptyPlaylist())
-    expect(sanitizePlaylist({ items: [1, 1, 200, 'a', 5, 0] }).items).toEqual([1, 5])
+    expect(ids(sanitizePlaylist({ items: [1, 1, 200, 'a', 5, 0, { kind: 'range', surah: 2, from: 9, to: 3 }, null] }))).toEqual(['s1', 's5'])
+    expect(sanitizePlaylist({ items: 'nope' }).items).toEqual([])
   })
-  it('merge is last-writer-wins on the whole document', () => {
-    const a = addItems(emptyPlaylist(), [1, 2], 10)
-    const b = addItems(emptyPlaylist(), [3], 20)
-    expect(mergePlaylists(a, b).items).toEqual([3])
-    expect(mergePlaylists(b, a).items).toEqual([3])
+  it('migrates a v1 document (plain surah ids) without losing order or flags', () => {
+    const v1 = { v: 1, updatedAt: 77, items: [18, 36, 56, 67], repeat: true, shuffle: true, starterDismissed: true }
+    const p = sanitizePlaylist(v1)
+    expect(p).toEqual({ v: 2, updatedAt: 77, items: S(18, 36, 56, 67), repeat: true, shuffle: true, starterDismissed: true })
+    expect(sanitizePlaylist(p)).toEqual(p) // idempotent
   })
-  it('persists through the store and reloads', () => {
+  it('mixed legacy + new items in one document are all kept', () => {
+    expect(ids(sanitizePlaylist({ items: [18, { kind: 'range', surah: 2, from: 285, to: 286 }, { kind: 'surah', surah: 36 }] }))).toEqual(['s18', 'r2:285-286', 's36'])
+  })
+  it('merge is last-writer-wins on the whole document, across versions', () => {
+    const a = addItems(emptyPlaylist(), S(1, 2), 10)
+    const b = addItems(emptyPlaylist(), [rangeItem(2, 285, 286)], 20)
+    expect(ids(mergePlaylists(a, b))).toEqual(['r2:285-286'])
+    expect(ids(mergePlaylists(b, a))).toEqual(['r2:285-286'])
+    const legacyNewer = { v: 1, updatedAt: 30, items: [9] }
+    expect(ids(mergePlaylists(b, legacyNewer))).toEqual(['s9'])
+    expect(ids(mergePlaylists(legacyNewer, b))).toEqual(['s9'])
+  })
+  it('persists through the store and reloads; a stored v1 document loads as v2 items', () => {
     const storage = mem()
     const s = createPlaylistStore(storage)
-    s.update((p) => addItems(p, [18, 36], 5))
+    s.update((p) => addItems(p, [surahItem(18), rangeItem(2, 285, 286)], 5))
     s.flush()
-    expect(createPlaylistStore(storage).get().items).toEqual([18, 36])
+    expect(ids(createPlaylistStore(storage).get())).toEqual(['s18', 'r2:285-286'])
+    const old = mem()
+    old.setItem('hifz.full.playlist.v1', JSON.stringify({ v: 1, updatedAt: 3, items: [113, 114], repeat: false, shuffle: false, starterDismissed: false }))
+    expect(ids(createPlaylistStore(old).get())).toEqual(['s113', 's114'])
   })
 })

@@ -64,7 +64,7 @@ export const audioState = (page) => page.evaluate(() => {
   return a ? { src: a.src, t: a.currentTime, paused: a.paused, rate: a.playbackRate, dur: a.duration } : null
 })
 export const activeAyah = (page) => page.evaluate(() => document.querySelector('.ayah.active, .mv.active')?.dataset.n ?? null)
-export const go = async (page, path) => { await page.goto(BASE + path, { waitUntil: 'networkidle' }); await page.waitForSelector('.ayah, .mv, .surah-card, .juz-card, .notfound, .pl, .pl-empty', { timeout: 15000 }) }
+export const go = async (page, path) => { await page.goto(BASE + path, { waitUntil: 'networkidle' }); await page.waitForSelector('.ayah, .mv, .surah-card, .juz-card, .notfound, .pl, .pl-empty, .bm-list, .empty', { timeout: 15000 }) }
 
 // ---------- expected audio URLs straight from the API (not from the app) ----------
 export const expectUrl = async (rid, ch) => (await (await fetch(`${QDC}/reciters/${rid}/audio_files?chapter=${ch}&segments=true`)).json()).audio_files[0].audio_url

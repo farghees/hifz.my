@@ -1,61 +1,73 @@
 import { describe, expect, it } from 'vitest'
-import { buildOrder, decideAfterEnded, formatDuration, positionIn, shuffleOrder, stepOrder, STARTER, totalDuration } from './playlistLogic.js'
+import { rangeItem, surahItem } from './playlistItems.js'
+import { buildOrder, decideAfterEnded, formatDuration, itemContaining, positionIn, shuffleOrder, stepOrder, STARTER, totalDuration } from './playlistLogic.js'
 
 // deterministic rng (mulberry32)
 const seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+const S = (...ids) => ids.map(surahItem)
+const idsOf = (a) => a.map((i) => i.id)
 
 describe('order + shuffle', () => {
-  const items = [18, 36, 56, 67, 78]
+  const items = [...S(18, 36), rangeItem(2, 285, 286), ...S(67, 78)]
   it('keeps list order when shuffle is off', () => {
     expect(buildOrder(items, { shuffle: false })).toEqual(items)
     expect(buildOrder(items)).not.toBe(items) // a copy
   })
-  it('shuffle is a permutation, deterministic for a seed, and starts at the current surah', () => {
-    const a = buildOrder(items, { shuffle: true, current: 56, rng: seeded(7) })
-    const b = buildOrder(items, { shuffle: true, current: 56, rng: seeded(7) })
+  it('shuffle is a permutation, deterministic for a seed, and starts at the current item', () => {
+    const a = buildOrder(items, { shuffle: true, current: 'r2:285-286', rng: seeded(7) })
+    const b = buildOrder(items, { shuffle: true, current: 'r2:285-286', rng: seeded(7) })
     expect(a).toEqual(b)
-    expect(a[0]).toBe(56)
-    expect([...a].sort((x, y) => x - y)).toEqual([...items].sort((x, y) => x - y))
+    expect(a[0].id).toBe('r2:285-286')
+    expect(idsOf(a).sort()).toEqual(idsOf(items).sort())
   })
   it('shuffle ignores a current that is not in the list', () => {
-    expect(shuffleOrder(items, seeded(1), 99)).toHaveLength(5)
+    expect(shuffleOrder(items, seeded(1), 'nope')).toHaveLength(5)
   })
   it('starter set is 18, 36, 56, 67', () => { expect(STARTER).toEqual([18, 36, 56, 67]) })
 })
 
-describe('stepOrder (next / prev at the edges)', () => {
-  const order = [18, 36, 56]
+describe('stepOrder (next / prev at the edges, by item id)', () => {
+  const order = [surahItem(18), rangeItem(2, 285, 286), surahItem(56)]
   it('moves forward and back inside the list', () => {
-    expect(stepOrder(order, 18, 1)).toBe(36)
-    expect(stepOrder(order, 56, -1)).toBe(36)
+    expect(stepOrder(order, 's18', 1).id).toBe('r2:285-286')
+    expect(stepOrder(order, 's56', -1).id).toBe('r2:285-286')
   })
   it('stops at the ends without repeat', () => {
-    expect(stepOrder(order, 56, 1, false)).toBeNull()
-    expect(stepOrder(order, 18, -1, false)).toBeNull()
+    expect(stepOrder(order, 's56', 1, false)).toBeNull()
+    expect(stepOrder(order, 's18', -1, false)).toBeNull()
   })
   it('wraps at the ends with repeat', () => {
-    expect(stepOrder(order, 56, 1, true)).toBe(18)
-    expect(stepOrder(order, 18, -1, true)).toBe(56)
+    expect(stepOrder(order, 's56', 1, true).id).toBe('s18')
+    expect(stepOrder(order, 's18', -1, true).id).toBe('s56')
   })
   it('a single-item list repeats itself only with repeat on', () => {
-    expect(stepOrder([67], 67, 1, true)).toBe(67)
-    expect(stepOrder([67], 67, 1, false)).toBeNull()
+    expect(stepOrder(S(67), 's67', 1, true).id).toBe('s67')
+    expect(stepOrder(S(67), 's67', 1, false)).toBeNull()
   })
   it('handles an empty list and a current that was removed', () => {
-    expect(stepOrder([], 1, 1, true)).toBeNull()
-    expect(stepOrder(order, 99, 1)).toBe(18)
-    expect(stepOrder(order, 99, -1)).toBe(56)
+    expect(stepOrder([], 's1', 1, true)).toBeNull()
+    expect(stepOrder(order, 'gone', 1).id).toBe('s18')
+    expect(stepOrder(order, 'gone', -1).id).toBe('s56')
+  })
+  it('two items of the same surah are distinguished', () => {
+    const o = [rangeItem(2, 1, 5), rangeItem(2, 285, 286)]
+    expect(stepOrder(o, 'r2:1-5', 1).id).toBe('r2:285-286')
+    expect(stepOrder(o, 'r2:285-286', -1).id).toBe('r2:1-5')
   })
 })
 
-describe('decideAfterEnded (ended -> advance)', () => {
-  const order = [113, 114]
+describe('decideAfterEnded (item finished -> advance)', () => {
+  const order = S(113, 114)
   it('playlist mode continues to the next item', () => {
-    expect(decideAfterEnded({ playlistMode: true, order, current: 113, repeat: false, autoAdvance: false })).toEqual({ type: 'chapter', id: 114 })
+    expect(decideAfterEnded({ playlistMode: true, order, currentId: 's113', repeat: false, autoAdvance: false })).toEqual({ type: 'item', item: surahItem(114) })
   })
   it('playlist mode stops at the end, or wraps with repeat', () => {
-    expect(decideAfterEnded({ playlistMode: true, order, current: 114, repeat: false, autoAdvance: true })).toEqual({ type: 'stop' })
-    expect(decideAfterEnded({ playlistMode: true, order, current: 114, repeat: true, autoAdvance: false })).toEqual({ type: 'chapter', id: 113 })
+    expect(decideAfterEnded({ playlistMode: true, order, currentId: 's114', repeat: false, autoAdvance: true })).toEqual({ type: 'stop' })
+    expect(decideAfterEnded({ playlistMode: true, order, currentId: 's114', repeat: true, autoAdvance: false })).toEqual({ type: 'item', item: surahItem(113) })
+  })
+  it('a range item hands over to the next item (also a range in the same surah)', () => {
+    const o = [rangeItem(2, 285, 286), rangeItem(2, 1, 5)]
+    expect(decideAfterEnded({ playlistMode: true, order: o, currentId: 'r2:285-286', repeat: false, autoAdvance: false }).item.id).toBe('r2:1-5')
   })
   it('outside playlist mode the auto-advance setting decides (and 114 is the last chapter)', () => {
     expect(decideAfterEnded({ playlistMode: false, order, current: 5, repeat: false, autoAdvance: true })).toEqual({ type: 'chapter', id: 6 })
@@ -66,13 +78,25 @@ describe('decideAfterEnded (ended -> advance)', () => {
 
 describe('position + duration helpers', () => {
   it('reports position in the order', () => {
-    expect(positionIn([18, 36, 67], 36)).toEqual({ pos: 2, total: 3 })
-    expect(positionIn([18], 5)).toBeNull()
+    expect(positionIn(S(18, 36, 67), 's36')).toEqual({ pos: 2, total: 3 })
+    expect(positionIn(S(18), 'x')).toBeNull()
   })
-  it('totals durations only when all are known', () => {
-    expect(totalDuration([1, 2], { 1: 60000, 2: 120000 })).toBe(180000)
-    expect(totalDuration([1, 2], { 1: 60000 })).toBeNull()
+  it('totals durations (keyed by item id) only when all are known', () => {
+    const items = [surahItem(1), rangeItem(2, 285, 286)]
+    expect(totalDuration(items, { s1: 60000, 'r2:285-286': 120000 })).toBe(180000)
+    expect(totalDuration(items, { s1: 60000 })).toBeNull()
     expect(formatDuration(3_900_000)).toBe('1j 05m')
     expect(formatDuration(540_000)).toBe('9m')
+  })
+})
+
+describe('itemContaining (which playlist item a tapped ayah belongs to)', () => {
+  const order = [rangeItem(2, 285, 286), surahItem(36)]
+  it('prefers the current item when it covers the ayah', () => {
+    expect(itemContaining([surahItem(2), rangeItem(2, 285, 286)], 2, 285, 'r2:285-286').id).toBe('r2:285-286')
+  })
+  it('falls back to the first covering item, or null', () => {
+    expect(itemContaining(order, 36, 5, 'r2:285-286').id).toBe('s36')
+    expect(itemContaining(order, 2, 100, 'r2:285-286')).toBeNull()
   })
 })

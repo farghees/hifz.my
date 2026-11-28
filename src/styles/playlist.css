@@ -53,3 +53,16 @@
   .pl-row { grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'grip star name ar actions'; }
   .pl-actions { border-top: 0; padding-top: 0; }
 }
+
+/* "Simpan petikan" dialog */
+.excerpt-form { display: grid; gap: var(--space-4); }
+.excerpt-surah { font-size: 1.05rem; }
+.excerpt-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: var(--space-3); }
+.excerpt-fields label { display: grid; gap: 6px; font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); min-width: 0; }
+.excerpt-fields .input { text-align: center; font-variant-numeric: tabular-nums; font-size: 1.1rem; }
+.excerpt-fields .input[aria-invalid='true'] { border-color: var(--danger); }
+.excerpt-dash { padding-bottom: 10px; color: var(--gold); font-weight: 800; }
+.excerpt-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.excerpt-actions .btn { flex: 1 1 11rem; }
+.excerpt-actions .btn.primary:disabled { opacity: 0.5; }
+.pl-sub-range { color: var(--gold); font-weight: 700; }

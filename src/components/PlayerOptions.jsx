@@ -1,14 +1,19 @@
 import { useSettings, SPEEDS } from '../hooks/useSettings.jsx'
 import { usePlayer } from '../hooks/usePlayer.jsx'
+import { usePlaylistActions } from '../hooks/usePlaylist.js'
+import { formatAyahRange } from '../lib/excerpt.js'
 import { AYAH_COUNTS, normalizeRepeat, RANGE_LOOPS } from '../lib/repeat.js'
 import ReciterSelect from './ReciterSelect.jsx'
 import { Segmented, Switch } from './Toggle.jsx'
+import { useToast } from './Toast.jsx'
 
 const label = (n) => (n === Infinity ? '∞' : `${n}×`)
 
 export default function PlayerOptions({ id, chapter }) {
   const { settings, set } = useSettings()
   const { ui } = usePlayer()
+  const plAct = usePlaylistActions()
+  const toast = useToast()
   const rep = settings.repeat
   const max = chapter?.n ?? 286
   const currentAyah = ui.ayah ?? 1
@@ -21,6 +26,12 @@ export default function PlayerOptions({ id, chapter }) {
     <input className="input sm" inputMode="numeric" value={rep[key]} aria-label={key === 'from' ? 'Dari ayat' : 'Hingga ayat'}
       onChange={(e) => patch({ [key]: Number(e.target.value.replace(/\D/g, '')) || 1 })} />
   )
+  const saveLoop = () => {
+    if (!chapter) return
+    const added = plAct.addRange(chapter.id, rep.from, rep.to)
+    const name = `${chapter.name} ${formatAyahRange(rep.from, rep.to)}`
+    toast(added ? `${name} ditambah ke Senarai Main` : `${name} sudah ada dalam Senarai Main`)
+  }
   return (
     <div className="player-options" id={id}>
       <div className="opt-row">
@@ -49,6 +60,10 @@ export default function PlayerOptions({ id, chapter }) {
               <small>/ {max}</small>
               <button className="btn sm" onClick={() => patch({ from: currentAyah, to: Math.min(max, currentAyah + 2) })}>Dari ayat semasa</button>
             </div>
+          </div>
+          <div className="opt-row">
+            <span className="opt-label" />
+            <button className="btn sm" onClick={saveLoop}>Simpan ke Senarai Main</button>
           </div>
           <div className="opt-row">
             <span className="opt-label">Kali</span>

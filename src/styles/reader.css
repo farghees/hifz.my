@@ -53,10 +53,13 @@
 .ayah::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 4px; background: var(--gold-fill); transform: scaleY(0); transform-origin: top; transition: transform var(--dur) var(--ease); }
 .ayah.active { background: var(--wash); }
 .ayah.active::before { transform: scaleY(1); }
+/* deep-linked excerpt (/surah/2/285-286): the whole range stays marked */
+.ayah.in-range { background: color-mix(in srgb, var(--gold-soft) 55%, transparent); }
+.ayah.in-range::before { transform: scaleY(1); }
 .ayah.flash { animation: flash 2.4s var(--ease); }
 @keyframes flash { 0%, 55% { background: var(--gold-soft); } 100% { background: transparent; } }
 .ayah.memorised .star { background: var(--ok); color: var(--ok-ink); }
-.ayah-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.ayah-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .ayah-actions { margin-left: auto; display: flex; gap: 2px; opacity: 0.78; transition: opacity var(--dur-fast); }
 .ayah:hover .ayah-actions, .ayah:focus-within .ayah-actions, .ayah.active .ayah-actions { opacity: 1; }
 .act { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-md); border: 1.5px solid transparent; background: transparent; color: var(--ink-2); transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease); }

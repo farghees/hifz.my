@@ -6,7 +6,8 @@
 //   v: 1, updatedAt: ms,
 //   lastRead: { surah, ayah, t, via: 'read' | 'listen' } | null,
 //   surahs: { "2": { read: [[1,5]], listened: [[1,3]], memorised: [[1,2]], memAt: ms } },
-//   bookmarks: { "2:255": { t: ms, del?: true } }     // del = tombstone so deletes can sync
+//   bookmarks: { "2:255": { t: ms, del?: true }, "2:285-286": { t: ms } }
+//     key = "surah:ayah" (single ayah) or "surah:from-to" (an excerpt, from < to); del = tombstone so deletes sync
 // }
 // Ranges are inclusive [from, to] ayah numbers, kept normalised (see lib/ranges.js).
 import { addRange, countInRanges, hasInRanges, mergeRanges, normalizeRanges, removeRange } from './lib/ranges.js'
@@ -36,10 +37,16 @@ export function sanitizeProgress(raw) {
     }
   }
   for (const [key, b] of Object.entries(raw.bookmarks ?? {})) {
-    if (/^\d+:\d+$/.test(key) && b && Number.isFinite(b.t)) out.bookmarks[key] = b.del ? { t: b.t, del: true } : { t: b.t }
+    if (validBookmarkKey(key) && b && Number.isFinite(b.t)) out.bookmarks[key] = b.del ? { t: b.t, del: true } : { t: b.t }
   }
   return out
 }
+
+const validBookmarkKey = (key) => {
+  const m = /^(\d+):(\d+)(?:-(\d+))?$/.exec(key)
+  return Boolean(m) && (m[3] === undefined || Number(m[3]) > Number(m[2]))
+}
+const bookmarkKey = (surah, from, to = from) => (to > from ? `${surah}:${from}-${to}` : `${surah}:${from}`)
 
 export const loadProgress = (storage = safeStorage()) => sanitizeProgress(readJson(PROGRESS_KEY, null, storage))
 export const saveProgress = (p, storage = safeStorage()) => writeJson(PROGRESS_KEY, p, storage)
@@ -72,12 +79,17 @@ export function setMemorised(p, surah, from, to, value, now = Date.now()) {
   return withSurah(p, surah, { memorised, memAt: now }, now)
 }
 
-export function toggleBookmark(p, surah, ayah, now = Date.now()) {
-  const key = `${surah}:${ayah}`
-  const on = isBookmarked(p, surah, ayah)
-  return { ...p, updatedAt: now, bookmarks: { ...p.bookmarks, [key]: on ? { t: now, del: true } : { t: now } } }
+/** Set (on) or clear (off) a bookmark for ayah `from` or the excerpt from..to. No-op (identity) when already so. */
+export function setBookmark(p, surah, from, to = from, on = true, now = Date.now()) {
+  const key = bookmarkKey(surah, from, to)
+  const b = p.bookmarks[key]
+  if (Boolean(b && !b.del) === on) return p
+  return { ...p, updatedAt: now, bookmarks: { ...p.bookmarks, [key]: on ? { t: now } : { t: now, del: true } } }
 }
 
+export const toggleBookmark = (p, surah, ayah, now = Date.now()) => setBookmark(p, surah, ayah, ayah, !isBookmarked(p, surah, ayah), now)
+
+/** Is this exact single ayah bookmarked? (excerpt bookmarks are separate entries) */
 export const isBookmarked = (p, surah, ayah) => {
   const b = p.bookmarks[`${surah}:${ayah}`]
   return Boolean(b && !b.del)
@@ -86,7 +98,11 @@ export const isBookmarked = (p, surah, ayah) => {
 export function listBookmarks(p) {
   return Object.entries(p.bookmarks)
     .filter(([, b]) => !b.del)
-    .map(([key, b]) => ({ key, surah: Number(key.split(':')[0]), ayah: Number(key.split(':')[1]), t: b.t }))
+    .map(([key, b]) => {
+      const [surah, ayahs] = key.split(':')
+      const [from, to = from] = ayahs.split('-').map(Number)
+      return { key, surah: Number(surah), ayah: from, from, to, t: b.t }
+    })
     .sort((a, b) => b.t - a.t)
 }
 

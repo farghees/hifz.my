@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   createProgressStore, emptyProgress, isBookmarked, listBookmarks, markAyahs, mergeProgress,
-  sanitizeProgress, setLastRead, setMemorised, surahStats, toggleBookmark, totals,
+  sanitizeProgress, setBookmark, setLastRead, setMemorised, surahStats, toggleBookmark, totals,
 } from './progress.js'
 
 const mem = () => {
@@ -70,3 +70,42 @@ describe('sanitize + store', () => {
     expect(surahStats(s2.get(), 1).read).toBe(7)
   })
 })
+
+describe('range bookmarks', () => {
+  it('stores a range under surah:from-to, single ayat keep the old key', () => {
+    let p = setBookmark(emptyProgress(), 2, 285, 286, true, 1)
+    p = setBookmark(p, 2, 255, 255, true, 2)
+    expect(Object.keys(p.bookmarks).sort()).toEqual(['2:255', '2:285-286'])
+    expect(listBookmarks(p)).toEqual([
+      { key: '2:255', surah: 2, ayah: 255, from: 255, to: 255, t: 2 },
+      { key: '2:285-286', surah: 2, ayah: 285, from: 285, to: 286, t: 1 },
+    ])
+  })
+  it('a range does not collide with its first ayah; toggling one leaves the other alone', () => {
+    let p = setBookmark(setBookmark(emptyProgress(), 2, 285, 285, true, 1), 2, 285, 286, true, 2)
+    expect(isBookmarked(p, 2, 285)).toBe(true)
+    p = toggleBookmark(p, 2, 285, 3)
+    expect(isBookmarked(p, 2, 285)).toBe(false)
+    expect(listBookmarks(p).map((b) => b.key)).toEqual(['2:285-286'])
+  })
+  it('adding is idempotent for a live bookmark (identity) and revives a tombstone', () => {
+    const p = setBookmark(emptyProgress(), 2, 285, 286, true, 1)
+    expect(setBookmark(p, 2, 285, 286, true, 2)).toBe(p)
+    const gone = setBookmark(p, 2, 285, 286, false, 3)
+    expect(listBookmarks(gone)).toEqual([])
+    expect(listBookmarks(setBookmark(gone, 2, 285, 286, true, 4))).toHaveLength(1)
+  })
+  it('sanitize keeps valid range keys and old single keys, drops bad ones', () => {
+    const raw = { bookmarks: { '2:255': { t: 1 }, '2:285-286': { t: 2 }, '2:286-285': { t: 3 }, '2:5-5': { t: 3 }, '2:1-': { t: 3 }, 'x:1-2': { t: 3 }, '2:3-4': { t: 'a' } } }
+    expect(Object.keys(sanitizeProgress(raw).bookmarks).sort()).toEqual(['2:255', '2:285-286'])
+  })
+  it('merge is per key, newest (or tombstone) wins, ranges and singles are independent', () => {
+    const a = setBookmark(emptyProgress(), 2, 285, 286, true, 5)
+    const b = setBookmark(setBookmark(emptyProgress(), 2, 285, 286, true, 3), 2, 285, 286, false, 9)
+    const c = setBookmark(emptyProgress(), 2, 1, 1, true, 4)
+    const m = mergeProgress(mergeProgress(a, b), c)
+    expect(listBookmarks(m).map((x) => x.key)).toEqual(['2:1'])
+    expect(mergeProgress(a, b)).toEqual(mergeProgress(b, a))
+  })
+})
+
