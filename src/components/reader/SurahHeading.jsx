@@ -6,9 +6,10 @@ import StarBadge from '../StarBadge.jsx'
 
 const PLACE = { makkah: 'Makki', madinah: 'Madani' }
 
-export function Bismillah() {
+/** `active`: the Bismillah is being recited right now (the player's intro clip) -> highlighted. */
+export function Bismillah({ active = false }) {
   const { settings } = useSettings()
-  return <p className="bismillah" lang="ar" dir="rtl" aria-label="Bismillahir Rahmanir Rahim">{pickText(BISMILLAH, settings.arabicFont)}</p>
+  return <p className={'bismillah' + (active ? ' on' : '')} lang="ar" dir="rtl" aria-label="Bismillahir Rahmanir Rahim">{pickText(BISMILLAH, settings.arabicFont)}</p>
 }
 
 /** Surah title block. `compact` is used when a Juz/Page view crosses into a new surah. */

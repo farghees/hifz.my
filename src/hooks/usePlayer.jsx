@@ -8,9 +8,13 @@
 //  - Playlist mode plays ITEMS (a whole surah, or an excerpt = ayat from..to of one surah). The current
 //    item lives in a ref (engine handlers read it) mirrored into state (UI). An excerpt ends via the
 //    pure stepSync 'rangeEnd' effect and hands over to the next item (lib/playlistLogic.js).
+//  - An "intro" (the reciter's Bismillah before a surah, lib/bismillah.js) plays on a SECOND <audio> element while the
+//    chapter file loads and seeks to ayah 1 on the first, then the chapter file takes over (one play() call, no gap).
+//    While it runs ui.intro is set, ui.ayah is null (no ayah highlighted) and the chapter is the surah's.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { fetchTrack } from '../lib/api.js'
 import { artwork } from '../lib/artwork.js'
+import { bismillahSource, decideBismillah, wantsBismillah } from '../lib/bismillah.js'
 import { isRange, itemShort } from '../lib/playlistItems.js'
 import { buildOrder, decideAfterEnded, itemContaining, positionIn, stepOrder } from '../lib/playlistLogic.js'
 import { effectiveRepeat, normalizeRepeat } from '../lib/repeat.js'
@@ -56,7 +60,8 @@ export function PlayerProvider({ children, onAutoAdvance }) {
 
   const [audio] = useState(() => (typeof Audio === 'undefined' ? null : new Audio()))
   const clock = useMemo(createClock, [])
-  const [ui, setUi] = useState({ chapter: null, ayah: null, playing: false, loading: false, error: null, degraded: false })
+  const [pre] = useState(() => (typeof Audio === 'undefined' ? null : new Audio())) // intro clips (created after `audio`)
+  const [ui, setUi] = useState({ chapter: null, ayah: null, playing: false, loading: false, error: null, degraded: false, intro: null })
   const [plMode, setPlMode] = useState(false) // playing through the playlist ("Senarai Main")
   const [order, setOrder] = useState([]) // play order (items) for playlist mode (shuffled when shuffle is on)
   const [curItem, setCurItemState] = useState(null) // the playlist item being played (null outside playlist mode)
@@ -69,6 +74,10 @@ export function PlayerProvider({ children, onAutoAdvance }) {
   const lastStart = useRef(null)
   const curAyah = useRef(null) // ayah currently shown as playing (survives a paused reciter switch)
   const timer = useRef(null)
+  const introRef = useRef({ active: false, kind: null, stop: Infinity }) // the running intro clip, if any
+  const introTimer = useRef(null)
+  const preUrl = useRef('') // url loaded in the intro element
+  const handOverRef = useRef(null) // set below: intro finished -> the chapter file plays
   const orderFresh = useRef(false)
   const curItemRef = useRef(null)
   const advanceRef = useRef(null) // set below: the range-end hand-over (tick is defined before start)
@@ -101,6 +110,35 @@ export function PlayerProvider({ children, onAutoAdvance }) {
 
   const seekMs = useCallback((ms) => { audio.currentTime = ms / 1000 }, [audio])
 
+  /** Is audio audibly playing right now (the intro clip while one runs, else the chapter file)? */
+  const playingNow = useCallback(() => (introRef.current.active ? !pre.paused : Boolean(audio) && !audio.paused), [audio, pre])
+
+  /** Stop a running intro clip (no hand-over). Returns true when one was running. */
+  const endIntro = useCallback(() => {
+    const it = introRef.current
+    if (!it.active) return false
+    it.active = false
+    clearInterval(introTimer.current)
+    introTimer.current = null
+    pre?.pause()
+    setUi((u) => ({ ...u, intro: null, ayah: curAyah.current }))
+    return true
+  }, [pre])
+
+  /** Intro finished (or was skipped): the chapter file, already loaded and seeked, plays on. */
+  handOverRef.current = () => {
+    if (!endIntro()) return
+    audio.play().catch(() => setUi((u) => ({ ...u, playing: false })))
+  }
+
+  const watchIntro = useCallback(() => {
+    clearInterval(introTimer.current)
+    introTimer.current = setInterval(() => {
+      const it = introRef.current
+      if (it.active && pre.currentTime * 1000 >= it.stop) handOverRef.current()
+    }, 25)
+  }, [pre])
+
   // The decision logic lives in lib/sync.js (pure + unit tested); this only applies its effects.
   const tick = useCallback(() => {
     const tr = trackRef.current
@@ -123,16 +161,44 @@ export function PlayerProvider({ children, onAutoAdvance }) {
   const startTick = useCallback(() => { if (!timer.current) timer.current = setInterval(tick, TICK_MS) }, [tick])
   const stopTick = useCallback(() => { clearInterval(timer.current); timer.current = null }, [])
 
+  /** Load an intro clip into the second element and seek to its start. Resolves false when it cannot be loaded (-> skip it). */
+  const prepareIntro = useCallback(async (url, clip) => {
+    try {
+      if (preUrl.current !== url) {
+        preUrl.current = url
+        pre.src = url
+      }
+      await new Promise((resolve, reject) => {
+        if (pre.readyState >= 1) return resolve()
+        const ok = () => { off(); resolve() }
+        const bad = () => { off(); reject(new Error('media')) }
+        const off = () => { pre.removeEventListener('loadedmetadata', ok); pre.removeEventListener('error', bad) }
+        pre.addEventListener('loadedmetadata', ok)
+        pre.addEventListener('error', bad)
+      })
+      pre.playbackRate = S.current.settings.speed
+      pre.currentTime = clip.from / 1000
+      return true
+    } catch {
+      preUrl.current = ''
+      return false
+    }
+  }, [pre])
+
   /** Load chapter audio for a reciter, seek to an ayah, optionally play. Safe against races. */
-  const start = useCallback(async (chapter, ayah = 1, { play = true, reciterId } = {}) => {
+  const start = useCallback(async (chapter, ayah = 1, { play = true, reciterId, bismillah = true } = {}) => {
     if (!audio) return
     const my = ++reqId.current
+    endIntro()
     const rid = reciterId ?? S.current.settings.reciterId
-    lastStart.current = { chapter, ayah, play, reciterId: rid }
-    setUi((u) => ({ ...u, chapter, ayah, loading: true, error: null }))
+    lastStart.current = { chapter, ayah, play, reciterId: rid, bismillah }
+    const want = bismillah && wantsBismillah({ enabled: S.current.settings.reciteBismillah, chapter, ayah, play })
+    setUi((u) => ({ ...u, chapter, ayah: want ? null : ayah, loading: true, error: null, intro: null })) // no ayah lit while a Bismillah is due
     let tr
+    let ch1 = null
     try {
-      tr = await fetchTrack(rid, chapter)
+      // the reciter's chapter-1 timings (their Bismillah) load in parallel; a failure there only means no Bismillah
+      ;[tr, ch1] = await Promise.all([fetchTrack(rid, chapter), want ? fetchTrack(bismillahSource(rid), 1).catch(() => null) : null])
     } catch {
       if (my === reqId.current) setUi((u) => ({ ...u, loading: false, playing: false, error: 'audio' }))
       return
@@ -140,6 +206,8 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     if (my !== reqId.current) return
     trackRef.current = tr
     sync.current = freshSync()
+    const decision = decideBismillah({ want, ch1Timings: ch1?.timings ?? [], surahTimings: tr.timings })
+    const introReady = decision.play ? prepareIntro(ch1.url, decision.clip) : Promise.resolve(false) // loads while the chapter file does
     const idx = Math.max(0, indexOfAyah(tr.timings, ayah))
     // the first ayah starts at 0 so the bismillah / ta'awwuz that precedes it in the file is heard
     const startMs = tr.timings.length && idx > 0 ? tr.timings[idx].from : 0
@@ -165,12 +233,18 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     seekMs(startMs)
     sync.current = freshSync()
     curAyah.current = tr.timings[idx]?.ayah ?? ayah
-    setUi((u) => ({ ...u, chapter, ayah: curAyah.current, loading: false, degraded: !tr.timings.length }))
+    const intro = await introReady
+    if (my !== reqId.current) return
+    setUi((u) => ({ ...u, chapter, ayah: intro ? null : curAyah.current, loading: false, degraded: !tr.timings.length, intro: intro ? 'bismillah' : null }))
     publishClock(true)
-    if (play) {
+    if (play && intro) {
+      introRef.current = { active: true, kind: 'bismillah', stop: decision.clip.to }
+      setUi((u) => ({ ...u, playing: true }))
+      try { await pre.play(); watchIntro() } catch { handOverRef.current() }
+    } else if (play) {
       try { await audio.play() } catch { if (my === reqId.current) setUi((u) => ({ ...u, playing: false })) }
     }
-  }, [audio, publishClock, seekMs])
+  }, [audio, pre, endIntro, prepareIntro, watchIntro, publishClock, seekMs])
 
   /** Playlist mode: make the item that covers (chapter, ayah) current, or leave playlist mode if none does. */
   const followItem = useCallback((chapter, ayah) => {
@@ -213,8 +287,8 @@ export function PlayerProvider({ children, onAutoAdvance }) {
   const skipItem = useCallback((delta) => {
     const { order: o, plRepeat } = S.current
     const item = stepOrder(o, curItemRef.current?.id, delta, plRepeat)
-    if (item) goItem(item, { play: !audio?.paused, auto: true })
-  }, [audio, goItem])
+    if (item) goItem(item, { play: playingNow(), auto: true })
+  }, [playingNow, goItem])
 
   // An excerpt reached the end of its last ayah: pause FIRST (nothing keeps playing into the next ayah
   // while the next item loads, and the element can never fire a second 'ended'), then hand over.
@@ -229,7 +303,7 @@ export function PlayerProvider({ children, onAutoAdvance }) {
   const repeatAyah = useCallback((chapter, ayah) => {
     followItem(chapter, ayah)
     set((s) => ({ repeat: { ...s.repeat, mode: 'range', from: ayah, to: ayah, loops: Infinity, chapter } }))
-    return start(chapter, ayah, { play: true })
+    return start(chapter, ayah, { play: true, bismillah: false }) // a loop on one ayah never re-recites the Bismillah
   }, [set, start, followItem])
 
   const toggle = useCallback(() => {
@@ -240,9 +314,14 @@ export function PlayerProvider({ children, onAutoAdvance }) {
       if (sp) start(sp.chapter, sp.ayah, { play: true })
       return
     }
+    if (introRef.current.active) { // pause / resume the intro clip
+      if (pre.paused) { pre.play().catch(() => {}); watchIntro(); setUi((u) => ({ ...u, playing: true })) }
+      else { pre.pause(); clearInterval(introTimer.current); introTimer.current = null; setUi((u) => ({ ...u, playing: false })) }
+      return
+    }
     if (audio.paused) audio.play().catch(() => {})
     else audio.pause()
-  }, [audio, start])
+  }, [audio, pre, watchIntro, start])
 
   const seekToIndex = useCallback((i) => {
     const tr = trackRef.current
@@ -251,6 +330,7 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     sync.current = { ...freshSync(), idx: i, lastT: tr.timings[i].from }
     publishAyah(tr.timings[i].ayah)
     publishClock(true)
+    if (introRef.current.active) handOverRef.current() // jumping to an ayah skips the intro and plays the chapter on
   }, [publishAyah, publishClock, seekMs])
 
   const step = useCallback((delta) => {
@@ -259,16 +339,21 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     const idx = Math.max(0, findAyahIndex(tr.timings, audio.currentTime * 1000))
     if (delta < 0 && audio.currentTime * 1000 - tr.timings[idx].from > RESTART_AFTER_MS) return seekToIndex(idx)
     const target = idx + delta
-    const playing = !audio.paused
+    const playing = playingNow()
     if (target >= 0 && target < tr.timings.length) return seekToIndex(target)
     const ch = S.current.chapters.find((c) => c.id === tr.chapter + delta)
     if (!ch) return
     start(ch.id, delta > 0 ? 1 : ch.n, { play: playing })
-  }, [audio, seekToIndex, start])
+  }, [audio, playingNow, seekToIndex, start])
 
   const next = useCallback(() => step(1), [step])
   const prev = useCallback(() => step(-1), [step])
-  const seek = useCallback((sec) => { if (audio && trackRef.current) { audio.currentTime = sec; publishClock(true) } }, [audio, publishClock])
+  const seek = useCallback((sec) => {
+    if (!audio || !trackRef.current) return
+    audio.currentTime = sec
+    publishClock(true)
+    if (introRef.current.active) handOverRef.current()
+  }, [audio, publishClock])
   const retry = useCallback(() => { if (lastStart.current) { const { chapter, ayah, play, reciterId } = lastStart.current; loadedUrl.current = ''; start(chapter, ayah, { play, reciterId }) } }, [start])
 
   // media element events
@@ -276,7 +361,7 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     if (!audio) return
     const on = {
       play: () => { setUi((u) => ({ ...u, playing: true })); startTick() },
-      pause: () => { if (!audio.ended) setUi((u) => ({ ...u, playing: false })); stopTick(); publishClock(true) },
+      pause: () => { if (introRef.current.active) return; if (!audio.ended) setUi((u) => ({ ...u, playing: false })); stopTick(); publishClock(true) },
       waiting: () => setUi((u) => ({ ...u, loading: true })),
       playing: () => setUi((u) => ({ ...u, loading: false })),
       canplay: () => setUi((u) => (u.loading ? { ...u, loading: false } : u)),
@@ -304,16 +389,27 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     return () => { Object.entries(on).forEach(([k, f]) => audio.removeEventListener(k, f)); stopTick() }
   }, [audio, publishClock, progress, start, goItem, tick, startTick, stopTick])
 
+  // intro clip element: end of clip (or a load error) hands over to the chapter file; timeupdate backs up the 25 ms timer
+  useEffect(() => {
+    if (!pre) return
+    const done = () => handOverRef.current()
+    const check = () => { const it = introRef.current; if (it.active && !pre.paused && pre.currentTime * 1000 >= it.stop) done() }
+    pre.addEventListener('ended', done)
+    pre.addEventListener('error', done)
+    pre.addEventListener('timeupdate', check)
+    return () => { pre.removeEventListener('ended', done); pre.removeEventListener('error', done); pre.removeEventListener('timeupdate', check); clearInterval(introTimer.current) }
+  }, [pre])
+
   // speed changes apply live
-  useEffect(() => { if (audio) { audio.defaultPlaybackRate = settings.speed; audio.playbackRate = settings.speed } }, [audio, settings.speed])
+  useEffect(() => { if (audio) { audio.defaultPlaybackRate = settings.speed; audio.playbackRate = settings.speed } if (pre) pre.playbackRate = settings.speed }, [audio, pre, settings.speed])
 
   // switching Qari mid-play: reload the same ayah from the new reciter (stay paused if paused)
   useEffect(() => {
     const tr = trackRef.current
     if (!audio || !tr || tr.reciterId === settings.reciterId) return
     const ayah = curAyah.current ?? 1
-    start(tr.chapter, ayah, { play: !audio.paused, reciterId: settings.reciterId })
-  }, [audio, settings.reciterId, start])
+    start(tr.chapter, ayah, { play: playingNow(), reciterId: settings.reciterId, bismillah: false })
+  }, [audio, settings.reciterId, start, playingNow])
 
   // keep the play order in sync with edits to the playlist / the shuffle flag while in playlist mode
   useEffect(() => {
@@ -328,7 +424,9 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     if (ui.chapter == null) return
     const nx = plMode ? stepOrder(order, curItem?.id, 1, playlist.repeat)?.surah ?? null : settings.autoAdvance && ui.chapter < 114 ? ui.chapter + 1 : null
     if (nx != null) fetchTrack(settings.reciterId, nx).catch(() => {})
-  }, [ui.chapter, plMode, curItem, order, playlist.repeat, settings.autoAdvance, settings.reciterId])
+    // ...and the reciter's chapter-1 timings (their Bismillah), so a surah can open with it without a round trip
+    if (settings.reciteBismillah) fetchTrack(bismillahSource(settings.reciterId), 1).catch(() => {})
+  }, [ui.chapter, plMode, curItem, order, playlist.repeat, settings.autoAdvance, settings.reciterId, settings.reciteBismillah])
 
   // Media Session (lock-screen / headset controls)
   useEffect(() => {

@@ -1,0 +1,53 @@
+// The QDC chapter audio files omit the Bismillah for most reciters (verse 1 starts at ~0 ms), so the player recites it
+// first: the SAME reciter's Bismillah, cut from their chapter-1 file (verse 1:1, the window in verse_timings), then
+// continues with the surah's own file. Pure decision logic here; the playback wiring is in hooks/usePlayer.jsx.
+// Times are milliseconds, timings are normalized (lib/timing.js normalizeTimings).
+
+/** Surah 1 has the Bismillah as its ayah 1; surah 9 has none. */
+export const NO_BISMILLAH = new Set([1, 9])
+
+/**
+ * Reciters whose chapter-1 file has no usable 1:1 window (QDC lists 1:1 as 80-80 ms, zero length, and the file starts
+ * at 1:2) borrow the same person's other recording: 173 "al-Afasy (streaming)" -> 7 "al-Afasy (murattal)".
+ */
+export const BISMILLAH_SOURCE_ALIAS = { 173: 7 }
+export const bismillahSource = (reciterId) => BISMILLAH_SOURCE_ALIAS[reciterId] ?? reciterId
+
+export const MIN_CLIP_MS = 500 // a 1:1 window shorter than this is not a recitation
+export const TAIL_MS = 200 // the clip ends this long after the last word of 1:1 (never into 1:2)
+export const IN_FILE_RATIO = 0.6 // verse 1 starting after >= 60 % of a Bismillah's length = a preamble is in the file
+
+/** { from, to } of the Bismillah inside a reciter's chapter-1 timings, or null when the file has no usable 1:1. */
+export function bismillahClip(ch1Timings = []) {
+  const v = ch1Timings.find((t) => t.ayah === 1)
+  if (!v) return null
+  const lastWordEnd = v.segments.reduce((m, s) => Math.max(m, s[2]), 0)
+  const to = lastWordEnd > v.from ? Math.min(v.to, lastWordEnd + TAIL_MS) : v.to
+  return to - v.from >= MIN_CLIP_MS ? { from: v.from, to } : null
+}
+
+/**
+ * True when a surah's own file already opens with the Bismillah: its ayah 1 starts only after a preamble about as long
+ * as the Bismillah (e.g. Yasser Ad-Dussary: 67:1 at 7.39 s, 32:1 at 3.16 s, 2:1 at 3.08 s, against a 2.8 s Bismillah).
+ * Verse 1 starting at 0..~2 s (a silent lead-in, e.g. AbdulBaset Mujawwad) is not a Bismillah.
+ */
+export function fileHasBismillah(clip, surahTimings = []) {
+  const v1 = surahTimings.find((t) => t.ayah === 1)
+  return Boolean(clip && v1 && v1.from >= IN_FILE_RATIO * (clip.to - clip.from))
+}
+
+/** Would starting `chapter` at `ayah` even ask for a Bismillah (before the data decides)? */
+export const wantsBismillah = ({ enabled, chapter, ayah, play = true }) =>
+  Boolean(enabled && play && ayah === 1 && !NO_BISMILLAH.has(chapter))
+
+/**
+ * The full decision once the reciter's chapter-1 timings and the surah's timings are known.
+ * -> { play: true, clip } | { play: false, reason }
+ */
+export function decideBismillah({ want, ch1Timings, surahTimings }) {
+  if (!want) return { play: false, reason: 'not-wanted' }
+  const clip = bismillahClip(ch1Timings)
+  if (!clip) return { play: false, reason: 'no-clip' }
+  if (fileHasBismillah(clip, surahTimings)) return { play: false, reason: 'in-file' }
+  return { play: true, clip }
+}

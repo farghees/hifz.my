@@ -20,6 +20,7 @@ export const DEFAULTS = {
   autoAdvance: false,
   follow: true,
   keepAwake: true, // Screen Wake Lock while playing / reading
+  reciteBismillah: true, // recite the reciter's Bismillah before a surah (the QDC chapter files omit it)
 }
 
 function load() {
@@ -27,6 +28,7 @@ function load() {
   const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) }
   s.repeat = normalizeRepeat(s.repeat)
   s.arabicFont = normalizeArabicFont(s.arabicFont)
+  s.reciteBismillah = s.reciteBismillah !== false
   s.arabicSize = Math.min(64, Math.max(22, Number(s.arabicSize) || DEFAULTS.arabicSize))
   if (!SPEEDS.includes(s.speed)) s.speed = 1
   if (!['verse', 'mushaf'].includes(s.view)) s.view = 'verse'

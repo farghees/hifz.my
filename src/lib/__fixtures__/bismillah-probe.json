@@ -1,0 +1,1839 @@
+[
+ {
+  "id": 97,
+  "name": "Yasser Ad Dussary",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/quran/yasser_ad-dussary//001.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 280,
+    "timestamp_to": 3080,
+    "duration": 2800,
+    "segments": [
+     [
+      1,
+      180,
+      780
+     ],
+     [
+      2,
+      800,
+      1430
+     ],
+     [
+      3,
+      1430,
+      2330
+     ],
+     [
+      4,
+      2330,
+      3080
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/quran/yasser_ad-dussary//002.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 3080,
+     "timestamp_to": 12770,
+     "duration": 9690,
+     "segments": [
+      [
+       1,
+       3080,
+       12770
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/quran/yasser_ad-dussary//032.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 3160,
+     "timestamp_to": 10990,
+     "duration": 7830,
+     "segments": [
+      [
+       1,
+       3160,
+       10990
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/quran/yasser_ad-dussary//067.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 7390,
+     "timestamp_to": 15340,
+     "duration": 7950,
+     "segments": [
+      [
+       1,
+       7390,
+       8330
+      ],
+      [
+       2,
+       8350,
+       8960
+      ],
+      [
+       3,
+       8960,
+       9700
+      ],
+      [
+       4,
+       9700,
+       10350
+      ],
+      [
+       5,
+       10350,
+       10870
+      ],
+      [
+       6,
+       10870,
+       11410
+      ],
+      [
+       7,
+       11410,
+       11930
+      ],
+      [
+       8,
+       11930,
+       13540
+      ],
+      [
+       9,
+       13540,
+       15340
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 2,
+  "name": "AbdulBaset AbdulSamad",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/abdul_baset/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 4370,
+    "duration": -4370,
+    "segments": [
+     [
+      1,
+      0,
+      1040
+     ],
+     [
+      2,
+      1040,
+      1660
+     ],
+     [
+      3,
+      1660,
+      2610
+     ],
+     [
+      4,
+      2610,
+      4325
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/abdul_baset/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7820,
+     "duration": -7820,
+     "segments": [
+      [
+       1,
+       0,
+       7495
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/abdul_baset/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7840,
+     "duration": -7840,
+     "segments": [
+      [
+       1,
+       0,
+       7825
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/abdul_baset/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 10850,
+     "duration": -10850,
+     "segments": [
+      [
+       1,
+       0,
+       2100
+      ],
+      [
+       2,
+       2100,
+       3170
+      ],
+      [
+       3,
+       3170,
+       4120
+      ],
+      [
+       4,
+       4120,
+       5240
+      ],
+      [
+       5,
+       5240,
+       5800
+      ],
+      [
+       6,
+       5800,
+       6780
+      ],
+      [
+       7,
+       6780,
+       7600
+      ],
+      [
+       8,
+       7600,
+       9284
+      ],
+      [
+       9,
+       9284,
+       10535
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 3,
+  "name": "Abdur-Rahman as-Sudais",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/abdurrahmaan_as_sudais/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 3080,
+    "duration": 3010,
+    "segments": [
+     [
+      1,
+      0,
+      650
+     ],
+     [
+      2,
+      650,
+      1130
+     ],
+     [
+      3,
+      1130,
+      1860
+     ],
+     [
+      4,
+      1860,
+      2725
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/abdurrahmaan_as_sudais/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7080,
+     "duration": 7000,
+     "segments": [
+      [
+       1,
+       0,
+       6725
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/abdurrahmaan_as_sudais/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 5880,
+     "duration": 5800,
+     "segments": [
+      [
+       1,
+       0,
+       5775
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/abdurrahmaan_as_sudais/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 8120,
+     "duration": 8050,
+     "segments": [
+      [
+       1,
+       0,
+       1160
+      ],
+      [
+       2,
+       1160,
+       1990
+      ],
+      [
+       3,
+       1990,
+       2770
+      ],
+      [
+       4,
+       2770,
+       3660
+      ],
+      [
+       5,
+       3660,
+       4190
+      ],
+      [
+       6,
+       4190,
+       4790
+      ],
+      [
+       7,
+       4790,
+       5380
+      ],
+      [
+       8,
+       5380,
+       6470
+      ],
+      [
+       9,
+       6470,
+       7815
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 4,
+  "name": "Abu Bakr al-Shatri",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 6493,
+    "duration": -6493,
+    "segments": [
+     [
+      1,
+      0,
+      630
+     ],
+     [
+      2,
+      650,
+      1570
+     ],
+     [
+      3,
+      1570,
+      3110
+     ],
+     [
+      4,
+      3110,
+      5590
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 8972,
+     "duration": -8972,
+     "segments": [
+      [
+       1,
+       0,
+       8550
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 10441,
+     "duration": -10441,
+     "segments": [
+      [
+       1,
+       0,
+       9770
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7903,
+     "duration": -7903,
+     "segments": [
+      [
+       1,
+       0,
+       920
+      ],
+      [
+       2,
+       920,
+       1690
+      ],
+      [
+       3,
+       1690,
+       2450
+      ],
+      [
+       4,
+       2470,
+       3280
+      ],
+      [
+       5,
+       3280,
+       3710
+      ],
+      [
+       6,
+       3710,
+       4400
+      ],
+      [
+       7,
+       4400,
+       4890
+      ],
+      [
+       8,
+       4890,
+       6150
+      ],
+      [
+       9,
+       6150,
+       7400
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 5,
+  "name": "Hani ar-Rifai",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/hani_ar_rifai/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 7,
+    "timestamp_to": 4065,
+    "duration": -4058,
+    "segments": [
+     [
+      2,
+      7,
+      3972
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/hani_ar_rifai/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 7,
+     "timestamp_to": 5287,
+     "duration": -5280,
+     "segments": [
+      [
+       1,
+       7,
+       5442
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/hani_ar_rifai/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 7,
+     "timestamp_to": 6223,
+     "duration": -6216,
+     "segments": [
+      [
+       1,
+       7,
+       6252
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/hani_ar_rifai/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 7,
+     "timestamp_to": 9559,
+     "duration": -9552,
+     "segments": [
+      [
+       1,
+       7,
+       2087
+      ],
+      [
+       2,
+       2087,
+       2967
+      ],
+      [
+       3,
+       2967,
+       3827
+      ],
+      [
+       4,
+       3827,
+       4847
+      ],
+      [
+       5,
+       4847,
+       5447
+      ],
+      [
+       6,
+       5447,
+       6077
+      ],
+      [
+       7,
+       6077,
+       6687
+      ],
+      [
+       8,
+       6687,
+       8097
+      ],
+      [
+       9,
+       8097,
+       9642
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 6,
+  "name": "Mahmoud Khalil Al-Husary",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 5220,
+    "duration": -5220,
+    "segments": [
+     [
+      1,
+      0,
+      540
+     ],
+     [
+      2,
+      540,
+      1350
+     ],
+     [
+      3,
+      1350,
+      2356
+     ],
+     [
+      4,
+      2356,
+      4810
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 9980,
+     "duration": -9980,
+     "segments": [
+      [
+       1,
+       0,
+       9900
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 11080,
+     "duration": -11080,
+     "segments": [
+      [
+       1,
+       0,
+       10410
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 15150,
+     "duration": -15150,
+     "segments": [
+      [
+       1,
+       0,
+       2130
+      ],
+      [
+       2,
+       2130,
+       3490
+      ],
+      [
+       3,
+       3490,
+       4710
+      ],
+      [
+       4,
+       4710,
+       6030
+      ],
+      [
+       5,
+       6030,
+       7110
+      ],
+      [
+       6,
+       7110,
+       8160
+      ],
+      [
+       7,
+       8160,
+       9200
+      ],
+      [
+       8,
+       9200,
+       11222
+      ],
+      [
+       9,
+       11222,
+       13240
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 10,
+  "name": "Sa`ud ash-Shuraym",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/saud_ash-shuraym/murattal/001.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 2760,
+    "duration": 2770,
+    "segments": [
+     [
+      1,
+      131,
+      641
+     ],
+     [
+      2,
+      651,
+      1151
+     ],
+     [
+      3,
+      1161,
+      2101
+     ],
+     [
+      4,
+      2111,
+      2551
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/saud_ash-shuraym/murattal/002.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 6790,
+     "duration": 6800,
+     "segments": [
+      [
+       1,
+       41,
+       6271
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/saud_ash-shuraym/murattal/032.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 5800,
+     "duration": 5810,
+     "segments": [
+      [
+       1,
+       91,
+       5281
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/saud_ash-shuraym/murattal/067.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7080,
+     "duration": 7090,
+     "segments": [
+      [
+       1,
+       41,
+       871
+      ],
+      [
+       2,
+       881,
+       1531
+      ],
+      [
+       3,
+       1541,
+       2291
+      ],
+      [
+       4,
+       2301,
+       3051
+      ],
+      [
+       5,
+       3061,
+       3541
+      ],
+      [
+       6,
+       3551,
+       4041
+      ],
+      [
+       7,
+       4051,
+       4511
+      ],
+      [
+       8,
+       4521,
+       5571
+      ],
+      [
+       9,
+       5581,
+       6641
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 161,
+  "name": "Khalifah Al Tunaiji",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/khalifah_taniji/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 5620,
+    "duration": 5640,
+    "segments": [
+     [
+      1,
+      0,
+      780
+     ],
+     [
+      2,
+      780,
+      1590
+     ],
+     [
+      3,
+      1590,
+      2750
+     ],
+     [
+      4,
+      2750,
+      5475
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/khalifah_taniji/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7840,
+     "duration": 7810,
+     "segments": [
+      [
+       1,
+       0,
+       7475
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/khalifah_taniji/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 8180,
+     "duration": 8130,
+     "segments": [
+      [
+       1,
+       0,
+       7705
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/khalifah_taniji/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 9590,
+     "duration": 9540,
+     "segments": [
+      [
+       1,
+       0,
+       1170
+      ],
+      [
+       2,
+       1170,
+       1950
+      ],
+      [
+       3,
+       1950,
+       2700
+      ],
+      [
+       4,
+       2700,
+       3480
+      ],
+      [
+       5,
+       3480,
+       4030
+      ],
+      [
+       6,
+       4030,
+       4580
+      ],
+      [
+       7,
+       4580,
+       5140
+      ],
+      [
+       8,
+       5140,
+       5820
+      ],
+      [
+       5,
+       5820,
+       6810
+      ],
+      [
+       9,
+       6810,
+       9355
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 1,
+  "name": "AbdulBaset AbdulSamad",
+  "style": "Mujawwad",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/abdul_baset/mujawwad/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 6300,
+    "duration": 6,
+    "segments": [
+     [
+      1,
+      0,
+      960
+     ],
+     [
+      2,
+      970,
+      1420
+     ],
+     [
+      3,
+      1430,
+      2670
+     ],
+     [
+      4,
+      2680,
+      6210
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/abdul_baset/mujawwad/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 10350,
+     "duration": 10,
+     "segments": [
+      [
+       1,
+       70,
+       8950
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/abdul_baset/mujawwad/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 13100,
+     "duration": 13,
+     "segments": [
+      [
+       1,
+       3300,
+       10170
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/abdul_baset/mujawwad/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 20640,
+     "duration": 20,
+     "segments": [
+      [
+       1,
+       2050,
+       3760
+      ],
+      [
+       2,
+       3770,
+       5560
+      ],
+      [
+       3,
+       5570,
+       6990
+      ],
+      [
+       4,
+       7000,
+       8740
+      ],
+      [
+       5,
+       8750,
+       9850
+      ],
+      [
+       6,
+       9860,
+       11430
+      ],
+      [
+       7,
+       11440,
+       12620
+      ],
+      [
+       8,
+       12630,
+       14750
+      ],
+      [
+       9,
+       14760,
+       18670
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 7,
+  "name": "Mishari Rashid al-`Afasy",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 6090,
+    "duration": 6090,
+    "segments": [
+     [
+      1,
+      0,
+      580
+     ],
+     [
+      2,
+      580,
+      1409
+     ],
+     [
+      3,
+      1409,
+      2502
+     ],
+     [
+      4,
+      2502,
+      5840
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7650,
+     "duration": 7650,
+     "segments": [
+      [
+       1,
+       0,
+       7595
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 8050,
+     "duration": 8050,
+     "segments": [
+      [
+       1,
+       0,
+       7995
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 10790,
+     "duration": 10790,
+     "segments": [
+      [
+       1,
+       0,
+       1040
+      ],
+      [
+       2,
+       1040,
+       1990
+      ],
+      [
+       3,
+       1990,
+       2820
+      ],
+      [
+       4,
+       2820,
+       3760
+      ],
+      [
+       5,
+       3760,
+       4250
+      ],
+      [
+       6,
+       4250,
+       4950
+      ],
+      [
+       7,
+       4950,
+       5550
+      ],
+      [
+       8,
+       5550,
+       7280
+      ],
+      [
+       9,
+       7280,
+       10725
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 9,
+  "name": "Mohamed Siddiq al-Minshawi",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 5040,
+    "duration": 4980,
+    "segments": [
+     [
+      1,
+      20,
+      830
+     ],
+     [
+      2,
+      830,
+      1490
+     ],
+     [
+      3,
+      1490,
+      2610
+     ],
+     [
+      4,
+      2610,
+      3945
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 6520,
+     "duration": 7950,
+     "segments": [
+      [
+       1,
+       0,
+       6895
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 7810,
+     "duration": 7760,
+     "segments": [
+      [
+       1,
+       0,
+       7095
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 9640,
+     "duration": 9590,
+     "segments": [
+      [
+       1,
+       0,
+       1400
+      ],
+      [
+       2,
+       1400,
+       2280
+      ],
+      [
+       3,
+       2280,
+       3100
+      ],
+      [
+       4,
+       3100,
+       3840
+      ],
+      [
+       5,
+       3860,
+       5420
+      ],
+      [
+       6,
+       5420,
+       6030
+      ],
+      [
+       7,
+       6030,
+       6710
+      ],
+      [
+       8,
+       6710,
+       8040
+      ],
+      [
+       9,
+       8040,
+       8935
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 12,
+  "name": "Mahmoud Khalil Al-Husary",
+  "style": "Muallim",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 7840,
+    "duration": 7740,
+    "segments": [
+     [
+      1,
+      0,
+      660
+     ],
+     [
+      2,
+      660,
+      1410
+     ],
+     [
+      3,
+      1410,
+      2740
+     ],
+     [
+      4,
+      2740,
+      4085
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 12070,
+     "duration": 11970,
+     "segments": [
+      [
+       1,
+       0,
+       8275
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 10240,
+     "duration": 10140,
+     "segments": [
+      [
+       1,
+       0,
+       6945
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 13300,
+     "duration": 13170,
+     "segments": [
+      [
+       1,
+       30,
+       1000
+      ],
+      [
+       2,
+       1000,
+       1950
+      ],
+      [
+       3,
+       1950,
+       2740
+      ],
+      [
+       4,
+       2740,
+       3690
+      ],
+      [
+       5,
+       3690,
+       4370
+      ],
+      [
+       6,
+       4370,
+       4950
+      ],
+      [
+       7,
+       4950,
+       5620
+      ],
+      [
+       8,
+       5620,
+       6936
+      ],
+      [
+       9,
+       6936,
+       7755
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 168,
+  "name": "Mohamed Siddiq al-Minshawi",
+  "style": "Kids repeat",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/kids_repeat/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 0,
+    "timestamp_to": 8037,
+    "duration": null,
+    "segments": [
+     [
+      1,
+      0,
+      579
+     ],
+     [
+      2,
+      579,
+      1331
+     ],
+     [
+      3,
+      1331,
+      2279
+     ],
+     [
+      4,
+      2279,
+      3557
+     ],
+     [
+      1,
+      3557,
+      4858
+     ],
+     [
+      2,
+      4858,
+      5436
+     ],
+     [
+      3,
+      5436,
+      6045
+     ],
+     [
+      4,
+      6045,
+      7902
+     ],
+     [
+      5,
+      7902
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/kids_repeat/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 0,
+     "timestamp_to": 14587,
+     "duration": null,
+     "segments": [
+      [
+       1,
+       0,
+       8896
+      ],
+      [
+       1,
+       8896,
+       14594
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/kids_repeat/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 0,
+     "timestamp_to": 13937,
+     "duration": null,
+     "segments": [
+      [
+       1,
+       0,
+       7006
+      ],
+      [
+       1,
+       7006,
+       13937
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/kids_repeat/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 0,
+     "timestamp_to": 16053,
+     "duration": null,
+     "segments": [
+      [
+       1,
+       0,
+       989
+      ],
+      [
+       2,
+       989,
+       2216
+      ],
+      [
+       3,
+       2216,
+       2898
+      ],
+      [
+       4,
+       2898,
+       3755
+      ],
+      [
+       1,
+       3755,
+       5121
+      ],
+      [
+       2,
+       5121,
+       5866
+      ],
+      [
+       3,
+       5866,
+       6698
+      ],
+      [
+       4,
+       6698,
+       7516
+      ],
+      [
+       5,
+       7516,
+       8181
+      ],
+      [
+       6,
+       8181,
+       8957
+      ],
+      [
+       7,
+       8957,
+       9717
+      ],
+      [
+       8,
+       9717,
+       10872
+      ],
+      [
+       9,
+       10872,
+       11757
+      ],
+      [
+       5,
+       11757,
+       12688
+      ],
+      [
+       6,
+       12688,
+       13044
+      ],
+      [
+       7,
+       13044,
+       13968
+      ],
+      [
+       8,
+       13968,
+       15207
+      ],
+      [
+       9,
+       15207,
+       16025
+      ],
+      [
+       10,
+       16025
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": 173,
+  "name": "Mishari Rashid al-`Afasy",
+  "style": "Murattal",
+  "ch1": {
+   "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/streaming/mp3/1.mp3",
+   "verse1": {
+    "verse_key": "1:1",
+    "timestamp_from": 80,
+    "timestamp_to": 80,
+    "duration": 0,
+    "segments": [
+     [
+      1,
+      80,
+      80
+     ],
+     [
+      2,
+      80,
+      80
+     ],
+     [
+      3,
+      80,
+      80
+     ],
+     [
+      4,
+      80,
+      80
+     ]
+    ]
+   }
+  },
+  "surahs": {
+   "2": {
+    "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/streaming/mp3/2.mp3",
+    "verse1": {
+     "verse_key": "2:1",
+     "timestamp_from": 220,
+     "timestamp_to": 9860,
+     "duration": 9640,
+     "segments": [
+      [
+       1,
+       4865,
+       4865
+      ]
+     ]
+    }
+   },
+   "32": {
+    "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/streaming/mp3/32.mp3",
+    "verse1": {
+     "verse_key": "32:1",
+     "timestamp_from": 260,
+     "timestamp_to": 11331,
+     "duration": 11071,
+     "segments": [
+      [
+       1,
+       5596,
+       5596
+      ]
+     ]
+    }
+   },
+   "67": {
+    "url": "https://download.quranicaudio.com/qdc/mishari_al_afasy/streaming/mp3/67.mp3",
+    "verse1": {
+     "verse_key": "67:1",
+     "timestamp_from": 40,
+     "timestamp_to": 12032,
+     "duration": 11992,
+     "segments": [
+      [
+       1,
+       40,
+       1161
+      ],
+      [
+       2,
+       1301,
+       2082
+      ],
+      [
+       3,
+       2082,
+       3123
+      ],
+      [
+       4,
+       3163,
+       4975
+      ],
+      [
+       5,
+       4975,
+       5696
+      ],
+      [
+       6,
+       5696,
+       6437
+      ],
+      [
+       7,
+       6437,
+       6857
+      ],
+      [
+       8,
+       6857,
+       9019
+      ],
+      [
+       9,
+       9019,
+       11632
+      ]
+     ]
+    }
+   }
+  }
+ }
+]

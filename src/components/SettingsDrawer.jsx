@@ -55,6 +55,7 @@ export default function SettingsDrawer() {
         <h3><Bi ms="Main audio" en="Playback" /></h3>
         <Switch label="Ikut ayat yang dimainkan" hint="Auto-skrol / follow along" checked={settings.follow} onChange={(v) => set({ follow: v })} />
         <Switch label="Kekalkan skrin menyala" hint="Keep screen awake while playing or reading" checked={settings.keepAwake} onChange={(v) => set({ keepAwake: v })} />
+        <Switch label="Baca Bismillah sebelum surah" hint="Recite the Bismillah before each surah (the audio files omit it)" checked={settings.reciteBismillah} onChange={(v) => set({ reciteBismillah: v })} />
         <Switch label="Terus ke surah seterusnya" hint="Auto-advance to next surah" checked={settings.autoAdvance} onChange={(v) => set({ autoAdvance: v })} />
       </section>
 

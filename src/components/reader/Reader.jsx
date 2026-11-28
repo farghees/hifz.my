@@ -99,7 +99,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
             return (
               <section key={`${b.s}:${b.f}`} className="block">
                 {b.f === 1 && ch && kind !== 'surah' && <SurahHeading ch={ch} compact />}
-                {b.f === 1 && ch && ch.id !== 1 && ch.id !== 9 && <Bismillah />}
+                {b.f === 1 && ch && ch.id !== 1 && ch.id !== 9 && <Bismillah active={ui.intro === 'bismillah' && ui.chapter === b.s} />}
                 {b.f > 1 && kind !== 'surah' && ch && <p className="continues">{ch.name} · sambungan dari ayat {b.f}</p>}
                 <div className="ayat">
                   {b.verses.map((v) => (
@@ -112,7 +112,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
                 </div>
               </section>
             )
-          }) : <MushafFlow blocks={shown} chapters={chapters} active={activeKey} onPlay={actions.play} showHeadings={kind !== 'surah'} />}
+          }) : <MushafFlow blocks={shown} chapters={chapters} active={activeKey} bismillahOn={ui.intro === 'bismillah' ? ui.chapter : null} onPlay={actions.play} showHeadings={kind !== 'surah'} />}
         </div>
       )}
       {pager && <ReaderPager {...pager} />}

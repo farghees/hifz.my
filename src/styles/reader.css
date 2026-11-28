@@ -20,6 +20,8 @@
 .continues { color: var(--muted); font-size: var(--text-sm); font-style: italic; padding: var(--space-3) 0 0; }
 
 .bismillah { text-align: center; font-size: calc(var(--ar-size) * 1.18); line-height: 2; padding: var(--space-5) 0 var(--space-3); color: var(--ink); }
+.bismillah { transition: color var(--dur) var(--ease); }
+.bismillah.on { color: var(--gold); }
 .bismillah::after { content: ''; display: block; height: 14px; margin: var(--space-3) auto 0; width: min(14rem, 60%); background: var(--gold-fill); opacity: 0.8; -webkit-mask: var(--pucuk) repeat-x center / 28px 14px; mask: var(--pucuk) repeat-x center / 28px 14px; }
 
 /* toolbar */
