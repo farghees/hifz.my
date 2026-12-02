@@ -11,6 +11,6 @@ export default defineConfig(({ mode }) => {
     base,
     plugins: [react()],
     build: { target: 'es2022', sourcemap: false },
-    test: { environment: 'node', include: ['src/**/*.test.js'] },
+    test: { environment: 'node', include: ['src/**/*.test.js', 'server/**/*.test.js'] },
   }
 })

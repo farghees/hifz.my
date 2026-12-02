@@ -1,0 +1,11 @@
+# Add inside the `http://hifz.my, http://www.hifz.my { ... }` site block of /etc/caddy/Caddyfile,
+# BEFORE the SPA catch-all `handle { root * /srv/hifz.root ... }` (handle blocks are tried in order).
+# Then: sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#
+# Cloudflare sets CF-Connecting-IP and Caddy passes it through; the API uses it for the login rate limit.
+# The API is HTTP-only on loopback; Cloudflare terminates TLS, so the browser still sees https://hifz.my
+# (which is why the session cookie can be Secure).
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8097
+	}

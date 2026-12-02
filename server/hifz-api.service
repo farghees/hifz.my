@@ -1,0 +1,31 @@
+# systemd USER unit for the hifz.my API (login + progress sync).
+#
+# Install (not done automatically):
+#   mkdir -p ~/.config/systemd/user ~/.config/hifz ~/.local/share/hifz
+#   cp server/hifz-api.service ~/.config/systemd/user/
+#   cp server/api.env.example ~/.config/hifz/api.env && chmod 600 ~/.config/hifz/api.env   # then fill in GOOGLE_CLIENT_ID
+#   (cd /home/ubuntu/hifz-full && npm ci --omit=dev)                                       # installs jose
+#   systemctl --user daemon-reload && systemctl --user enable --now hifz-api
+#   loginctl enable-linger "$USER"                                                         # keep it running without a login session
+[Unit]
+Description=hifz.my API (Google login + progress sync)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/hifz-full
+EnvironmentFile=%h/.config/hifz/api.env
+# node:sqlite still prints an ExperimentalWarning on Node 24; harmless, silenced here.
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
+Restart=on-failure
+RestartSec=3
+# The service only needs its own database directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=%h/.local/share/hifz
+ProtectHome=read-only
+
+[Install]
+WantedBy=default.target
