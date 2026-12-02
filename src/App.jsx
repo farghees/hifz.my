@@ -18,7 +18,7 @@ import NotFound from './pages/NotFound.jsx'
 import PlaylistPage from './pages/PlaylistPage.jsx'
 import SurahPage from './pages/SurahPage.jsx'
 
-// BASE_URL is "/full/" (or "/"); react-router wants "/full" without the trailing slash.
+// BASE_URL is "/" (or "/sub/"); react-router wants "/sub" without the trailing slash.
 const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
 
 function ScrollTop() {

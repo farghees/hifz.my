@@ -1,11 +1,11 @@
 # Mushaf Hifz (hifz-full)
 
-Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by default (same tokens as hifz.my) with an ivory/navy/gold light variant, Figtree UI font and, for the Arabic, the same KFGQPC Uthmani Hafs font quran.com serves (Amiri Quran as an option in Settings; see `FONTS.md`). Live at `https://hifz.my/full/`.
+Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by default (same tokens as hifz.my) with an ivory/navy/gold light variant, Figtree UI font and, for the Arabic, the same KFGQPC Uthmani Hafs font quran.com serves (Amiri Quran as an option in Settings; see `FONTS.md`). Live at `https://hifz.my/` (the previous version is at `/faris/`; `/full/*` 301-redirects to `/*`).
 
 ## Commands
 | | |
 |---|---|
-| `npm run dev` | dev server (base `/full/`) |
+| `npm run dev` | dev server (base `/`) |
 | `npm run build` | production build into `dist/` |
 | `npm test` | vitest unit tests (timing, repeat/range, ranges, indexes, progress merge) |
 | `npm run fetch-data` | re-download Quran text/translations from api.quran.com into `public/data/` (sequential, retried). Each verse stores `a` (text_uthmani) and `q` (text_qpc_hafs, verbatim). `-- --qpc-only` only adds `q` to existing files |
@@ -15,11 +15,11 @@ Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by defau
 | `npm run verify-word-audio` | checks the word-by-word clip number of ALL 77,429 words against quran.com's `audio_url` (`-- --probe` also HEADs the one clip quran.com leaves null, `-- --fixture` rewrites the unit-test fixture) |
 | `npm run gen-sample-text` | regenerates `src/lib/sampleText.js` (Bismillah + settings sample, copied from the data) |
 | `npm run fetch-fonts` | re-download Google Fonts woff2 into `src/assets/fonts/` (self-hosted) |
-| `npm run preview` | serve `dist/` under `/full/` on :4179 (SPA fallback) |
+| `npm run preview` | serve `dist/` under `/` on :4179 (SPA fallback) |
 | `npm run e2e` | Playwright end-to-end run against the preview (real network, muted audio) |
 
 ## Base path (one variable)
-`HIFZ_BASE` (default `/full/`) feeds Vite's `base`; the router basename comes from `import.meta.env.BASE_URL`.
+`HIFZ_BASE` (default `/`) feeds Vite's `base`; the router basename comes from `import.meta.env.BASE_URL`.
 Move to the site root with `HIFZ_BASE=/ npm run build`. The server must `try_files {path} /index.html`.
 
 ## Layout

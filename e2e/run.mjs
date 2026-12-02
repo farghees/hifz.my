@@ -1,4 +1,4 @@
-// End-to-end checks against a running build (default http://127.0.0.1:4179/full, see `npm run preview`).
+// End-to-end checks against a running build (default http://127.0.0.1:4179, see `npm run preview`).
 // Real network: it talks to api.qurancdn.com + download.quranicaudio.com; audio is muted.
 // Suites run one after another (audio timing checks must not compete for CPU/network).
 // E2E_ONLY="regex" runs only the checks whose name matches.

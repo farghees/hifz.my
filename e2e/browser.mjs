@@ -13,6 +13,6 @@ function findChromium() {
   return undefined // let playwright resolve its own
 }
 
-export const BASE = process.env.E2E_BASE ?? 'http://127.0.0.1:4179/full'
+export const BASE = process.env.E2E_BASE ?? 'http://127.0.0.1:4179'
 
 export const launch = () => chromium.launch({ headless: true, executablePath: findChromium(), args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
