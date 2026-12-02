@@ -8,8 +8,17 @@ clips (below) and hands over to the first.
 
 The QDC chapter files omit the Bismillah for most reciters (verse 1 starts at ~0 ms, e.g. Shuraim 67:1 first word at 41 ms,
 Afasy at 0 ms). So before a surah is played from ayah 1 the player recites the SAME reciter's Bismillah, cut from their
-chapter-1 file (the 1:1 window of `verse_timings`, ending at the last word of 1:1 + 200 ms, never into 1:2), then the surah's
-own file takes over (it is loaded and seeked to ayah 1 while the clip plays; one `play()` call at the hand-over).
+chapter-1 file (the 1:1 window of `verse_timings`, ending at the last word of 1:1 + 200 ms but at least 120 ms (`GUARD_MS`)
+before 1:2 opens, and never less than 60 ms (`MIN_TAIL_MS`) after the last word), then the surah's own file takes over (it is
+loaded and seeked to ayah 1 while the clip plays; one `play()` call at the hand-over).
+
+Why the guard: Shuraim's 1:1 ends (last word 2551 ms) + 200 ms = 2751 ms, exactly where his 1:2 opens (his file has digital
+silence 2730-2750 ms, then the attack of "Al-hamdu" at 2750 ms, speech level by 2780 ms). The clip element is stopped from JS (a
+25 ms timer, backed up by `timeupdate`), which overshoots: measured in Chromium the clip was paused at 2.753-2.773 s, i.e. 2-22 ms
+of "Al-hamdu" played right after the Bismillah ("an extra sound"); with the timer throttled (only `timeupdate` stops it) 2.777-2.942 s.
+Now it is stopped at 2631 ms (tail at -42 dB): paused at 2.636-2.653 s, and 2.636-2.714 s with the timer throttled. The cut only moves for these reciters
+(ms earlier): Shuraim 120, Afasy 70, Al-Tunaiji 85, Minshawi kids 75, Rifai 33, AbdulBaset Mujawwad 30; every other reciter is unchanged. Not fixable by data alone: a stop that does not depend on JS timing (a media-fragment `#t=`
+end was tested: native but 23-150 ms late, no better; a pre-trimmed or Web Audio clip would be exact).
 
 When: whole-surah playback, playlist surah items, auto-advance, playlist ranges that start at ayah 1, step to the next
 surah. Never: surah 1 (its ayah 1 is the Bismillah), surah 9, ranges starting after ayah 1, a jump/seek into the middle

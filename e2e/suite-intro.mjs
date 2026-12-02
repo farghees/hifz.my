@@ -1,6 +1,6 @@
 // Intro clips before the chapter audio: the reciter's Bismillah before a surah (QDC chapter files omit it) and the
 // Ta'awwudh (everyayah.com audhubillah.mp3) before a playlist excerpt that starts after ayah 1.
-import { assert, check, expectUrl, go, newPage, poll } from './helpers.mjs'
+import { QDC, assert, check, expectUrl, go, newPage, poll } from './helpers.mjs'
 
 const SHURAIM = 10
 const DUSSARY = 97 // his chapter files already open with the Bismillah
@@ -27,7 +27,10 @@ export default async function run() {
     assert(during.title === 'Al-Mulk', 'player/lock-screen title still names the surah only: ' + during.title)
     const after = await poll(async () => { const s = await els(page); return !s.main.paused && s.main.t > 0.3 ? s : null }, { timeout: 15000, what: 'hand-over to the chapter audio' })
     assert(after.main.src === exp67, 'chapter audio is the surah file')
-    assert(after.pre.paused && after.pre.t < 3.2, `clip stopped at the end of the Bismillah (${after.pre.t}s, Shuraim: 2.75s), never into 1:2`)
+    // 1:2 opens at 2751 ms and its attack ("Al-hamdu") is audible within ~20 ms of that: the clip element must be stopped
+    // BEFORE it (the old end-of-clip at 2751 ms + the 25 ms stop timer played 2-22 ms of it)
+    const v2from = (await (await fetch(`${QDC}/reciters/${SHURAIM}/audio_files?chapter=1&segments=true`)).json()).audio_files[0].verse_timings.find((t) => t.verse_key === '1:2').timestamp_from
+    assert(after.pre.paused && after.pre.t * 1000 < v2from, `clip stopped before 1:2 opens (${after.pre.t}s vs ${v2from} ms), never into the next ayah`)
     assert(after.lit === 0 && after.active === '1' && /67:1/.test(after.title), `ayah 1 now lit (${after.active}), title ${after.title}`)
     await ctx.close()
     return `clip ended at ${after.pre.t.toFixed(2)}s`

@@ -34,6 +34,34 @@
     ]
    }
   },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 3300,
+   "timestamp_to": 9010,
+   "duration": 5710,
+   "segments": [
+    [
+     1,
+     3300,
+     3830
+    ],
+    [
+     2,
+     3830,
+     4620
+    ],
+    [
+     3,
+     4620,
+     5150
+    ],
+    [
+     4,
+     5210,
+     9010
+    ]
+   ]
+  },
   "surahs": {
    "2": {
     "url": "https://download.quranicaudio.com/quran/yasser_ad-dussary//002.mp3",
@@ -159,6 +187,34 @@
      ]
     ]
    }
+  },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 4370,
+   "timestamp_to": 9680,
+   "duration": -5310,
+   "segments": [
+    [
+     1,
+     4370,
+     6090
+    ],
+    [
+     2,
+     6090,
+     6940
+    ],
+    [
+     3,
+     6940,
+     7400
+    ],
+    [
+     4,
+     7400,
+     9055
+    ]
+   ]
   },
   "surahs": {
    "2": {
@@ -286,6 +342,34 @@
     ]
    }
   },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 3080,
+   "timestamp_to": 7570,
+   "duration": 4420,
+   "segments": [
+    [
+     1,
+     3080,
+     4050
+    ],
+    [
+     2,
+     4050,
+     4920
+    ],
+    [
+     3,
+     4920,
+     5510
+    ],
+    [
+     4,
+     5510,
+     7165
+    ]
+   ]
+  },
   "surahs": {
    "2": {
     "url": "https://download.quranicaudio.com/qdc/abdurrahmaan_as_sudais/murattal/2.mp3",
@@ -412,6 +496,34 @@
     ]
    }
   },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 6493,
+   "timestamp_to": 11546,
+   "duration": -5053,
+   "segments": [
+    [
+     1,
+     6493,
+     7243
+    ],
+    [
+     2,
+     7243,
+     8123
+    ],
+    [
+     3,
+     8143,
+     8723
+    ],
+    [
+     4,
+     8723,
+     11193
+    ]
+   ]
+  },
   "surahs": {
    "2": {
     "url": "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/2.mp3",
@@ -522,6 +634,34 @@
      ]
     ]
    }
+  },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 4072,
+   "timestamp_to": 9705,
+   "duration": -5633,
+   "segments": [
+    [
+     1,
+     4072,
+     5312
+    ],
+    [
+     2,
+     5312,
+     6322
+    ],
+    [
+     3,
+     6322,
+     6882
+    ],
+    [
+     4,
+     6882,
+     9307
+    ]
+   ]
   },
   "surahs": {
    "2": {
@@ -649,6 +789,34 @@
     ]
    }
   },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 5220,
+   "timestamp_to": 11570,
+   "duration": -6350,
+   "segments": [
+    [
+     1,
+     5220,
+     6690
+    ],
+    [
+     2,
+     6690,
+     7570
+    ],
+    [
+     3,
+     7570,
+     8130
+    ],
+    [
+     4,
+     8130,
+     10530
+    ]
+   ]
+  },
   "surahs": {
    "2": {
     "url": "https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/2.mp3",
@@ -775,6 +943,34 @@
     ]
    }
   },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 2751,
+   "timestamp_to": 6281,
+   "duration": 3530,
+   "segments": [
+    [
+     1,
+     2852,
+     3362
+    ],
+    [
+     2,
+     3372,
+     4162
+    ],
+    [
+     3,
+     4172,
+     4562
+    ],
+    [
+     4,
+     4572,
+     6022
+    ]
+   ]
+  },
   "surahs": {
    "2": {
     "url": "https://download.quranicaudio.com/qdc/saud_ash-shuraym/murattal/002.mp3",
@@ -900,6 +1096,34 @@
      ]
     ]
    }
+  },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 5620,
+   "timestamp_to": 11650,
+   "duration": 6010,
+   "segments": [
+    [
+     1,
+     5620,
+     6770
+    ],
+    [
+     2,
+     6770,
+     7810
+    ],
+    [
+     3,
+     7810,
+     8330
+    ],
+    [
+     4,
+     8330,
+     11315
+    ]
+   ]
   },
   "surahs": {
    "2": {
@@ -1032,6 +1256,34 @@
     ]
    }
   },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 6300,
+   "timestamp_to": 16440,
+   "duration": 10,
+   "segments": [
+    [
+     1,
+     8000,
+     8790
+    ],
+    [
+     2,
+     8800,
+     10180
+    ],
+    [
+     3,
+     10190,
+     11210
+    ],
+    [
+     4,
+     11220,
+     16300
+    ]
+   ]
+  },
   "surahs": {
    "2": {
     "url": "https://download.quranicaudio.com/qdc/abdul_baset/mujawwad/2.mp3",
@@ -1157,6 +1409,34 @@
      ]
     ]
    }
+  },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 6090,
+   "timestamp_to": 11680,
+   "duration": 5590,
+   "segments": [
+    [
+     1,
+     6025,
+     7025
+    ],
+    [
+     2,
+     7025,
+     7885
+    ],
+    [
+     3,
+     7885,
+     8515
+    ],
+    [
+     4,
+     8515,
+     11550
+    ]
+   ]
   },
   "surahs": {
    "2": {
@@ -1284,6 +1564,34 @@
     ]
    }
   },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 5040,
+   "timestamp_to": 10840,
+   "duration": 5750,
+   "segments": [
+    [
+     1,
+     5040,
+     6550
+    ],
+    [
+     2,
+     6550,
+     7510
+    ],
+    [
+     3,
+     7510,
+     8120
+    ],
+    [
+     4,
+     8120,
+     9695
+    ]
+   ]
+  },
   "surahs": {
    "2": {
     "url": "https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/2.mp3",
@@ -1409,6 +1717,34 @@
      ]
     ]
    }
+  },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 7840,
+   "timestamp_to": 16090,
+   "duration": 8160,
+   "segments": [
+    [
+     1,
+     7840,
+     8820
+    ],
+    [
+     2,
+     8820,
+     9810
+    ],
+    [
+     3,
+     9810,
+     10420
+    ],
+    [
+     4,
+     10420,
+     12075
+    ]
+   ]
   },
   "surahs": {
    "2": {
@@ -1559,6 +1895,58 @@
      ]
     ]
    }
+  },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 8037,
+   "timestamp_to": 17976,
+   "duration": null,
+   "segments": [
+    [
+     1,
+     8037,
+     9614
+    ],
+    [
+     2,
+     9614,
+     10438
+    ],
+    [
+     3,
+     10438,
+     10983
+    ],
+    [
+     4,
+     10983,
+     11640
+    ],
+    [
+     1,
+     11640,
+     14445
+    ],
+    [
+     2,
+     14445,
+     15468
+    ],
+    [
+     3,
+     15468,
+     15960
+    ],
+    [
+     4,
+     15960,
+     17137
+    ],
+    [
+     5,
+     17137
+    ]
+   ]
   },
   "surahs": {
    "2": {
@@ -1744,6 +2132,34 @@
      ]
     ]
    }
+  },
+  "ch1v2": {
+   "verse_key": "1:2",
+   "timestamp_from": 100,
+   "timestamp_to": 5005,
+   "duration": 4905,
+   "segments": [
+    [
+     1,
+     100,
+     651
+    ],
+    [
+     2,
+     651,
+     1542
+    ],
+    [
+     3,
+     1542,
+     2142
+    ],
+    [
+     4,
+     2142,
+     4705
+    ]
+   ]
   },
   "surahs": {
    "2": {

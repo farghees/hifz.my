@@ -14,7 +14,9 @@ export const BISMILLAH_SOURCE_ALIAS = { 173: 7 }
 export const bismillahSource = (reciterId) => BISMILLAH_SOURCE_ALIAS[reciterId] ?? reciterId
 
 export const MIN_CLIP_MS = 500 // a 1:1 window shorter than this is not a recitation
-export const TAIL_MS = 200 // the clip ends this long after the last word of 1:1 (never into 1:2)
+export const TAIL_MS = 200 // the clip ends at most this long after the last word of 1:1 (and GUARD_MS before 1:2, below)
+export const GUARD_MS = 120 // the clip ends at least this long before the next ayah (1:2) opens: covers the 25 ms stop timer (2-22 ms measured) and a timeupdate-only stop (60-112 ms measured with the timer throttled)
+export const MIN_TAIL_MS = 60 // ...but never earlier than this after the last word of 1:1 ends (QDC word ends lead the audio by ~150 ms)
 export const IN_FILE_RATIO = 0.6 // verse 1 starting after >= 60 % of a Bismillah's length = a preamble is in the file
 
 /** { from, to } of the Bismillah inside a reciter's chapter-1 timings, or null when the file has no usable 1:1. */
@@ -22,7 +24,15 @@ export function bismillahClip(ch1Timings = []) {
   const v = ch1Timings.find((t) => t.ayah === 1)
   if (!v) return null
   const lastWordEnd = v.segments.reduce((m, s) => Math.max(m, s[2]), 0)
-  const to = lastWordEnd > v.from ? Math.min(v.to, lastWordEnd + TAIL_MS) : v.to
+  let to = lastWordEnd > v.from ? Math.min(v.to, lastWordEnd + TAIL_MS) : v.to
+  // 1:2 can open exactly where the tail ends (Shuraim: 1:2 at 2751 ms = last word 2551 + 200). The element's stop timer
+  // overshoots (a few tens of ms, up to ~110 ms when only 'timeupdate' stops it), which would play the attack of "Al-hamdu"
+  // after the Bismillah: stay GUARD_MS clear of it, but keep at least MIN_TAIL_MS of tail after the last word.
+  const next = ch1Timings.find((t) => t.ayah === 2)
+  if (next && next.from > v.from) {
+    const floor = lastWordEnd > v.from ? lastWordEnd + MIN_TAIL_MS : v.from + MIN_CLIP_MS // no word segments: keep a plausible clip
+    to = Math.min(to, Math.max(next.from - GUARD_MS, floor))
+  }
   return to - v.from >= MIN_CLIP_MS ? { from: v.from, to } : null
 }
 
