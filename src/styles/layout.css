@@ -15,6 +15,21 @@
 @media (min-width: 560px) { .brand-text small { display: block; } .g-glyph { display: none; } .g-short { display: inline; } }
 @media (min-width: 720px) { .header-nav { display: flex; } }
 @media (min-width: 1000px) { .g-short { display: none; } .g-full { display: inline; } }
+.g-signin { display: flex; align-items: center; min-height: 36px; }
+.g-gis { display: flex; color-scheme: light; } /* GIS draws its own iframe; keep its transparent corners from picking up our dark scheme */
+.user-chip { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; object-fit: cover; border: 1.5px solid var(--line); background: var(--surface-hi); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: var(--text-xs); }
+.u-name { display: none; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.u-out { display: none; }
+.u-glyph { display: inline-grid; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); opacity: 0.55; }
+.sync-dot.synced { background: var(--ok); opacity: 1; }
+.sync-dot.syncing { background: var(--gold); opacity: 1; animation: sync-pulse 1.1s ease-in-out infinite; }
+.sync-dot.error { background: var(--danger); opacity: 1; }
+@keyframes sync-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .sync-dot.syncing { animation: none; } }
+@media (min-width: 560px) { .u-out { display: inline; } .u-glyph { display: none; } }
+@media (min-width: 1000px) { .u-name { display: inline; } }
 
 .site-main { max-width: 74rem; margin: 0 auto; padding: 0 var(--gutter) calc(var(--player-h) + var(--space-7)); min-height: 60vh; }
 .site-main:focus { outline: none; }

@@ -6,6 +6,7 @@ import PlayerBar from './components/PlayerBar.jsx'
 import SettingsDrawer from './components/SettingsDrawer.jsx'
 import { ToastProvider } from './components/Toast.jsx'
 import { ayahParam } from './lib/excerpt.js'
+import { AuthProvider } from './hooks/useAuth.jsx'
 import { ChaptersProvider, useChapters } from './hooks/useData.jsx'
 import { PlayerProvider } from './hooks/usePlayer.jsx'
 import { SettingsProvider, useSettings } from './hooks/useSettings.jsx'
@@ -78,12 +79,14 @@ export default function App() {
     <BrowserRouter basename={basename}>
       <SettingsProvider>
         <ToastProvider>
-          <ChaptersProvider>
-            <PlayerRoot>
-              <ScrollTop />
-              <Shell />
-            </PlayerRoot>
-          </ChaptersProvider>
+          <AuthProvider>
+            <ChaptersProvider>
+              <PlayerRoot>
+                <ScrollTop />
+                <Shell />
+              </PlayerRoot>
+            </ChaptersProvider>
+          </AuthProvider>
         </ToastProvider>
       </SettingsProvider>
     </BrowserRouter>

@@ -7,6 +7,7 @@ import arfont from './suite-arfont.mjs'
 import audio from './suite-audio.mjs'
 import excerpt from './suite-excerpt.mjs'
 import intro from './suite-intro.mjs'
+import login from './suite-login.mjs'
 import misc from './suite-misc.mjs'
 import r2 from './suite-r2.mjs'
 import statics from './suite-static.mjs'
@@ -20,6 +21,7 @@ await r2()
 await excerpt()
 await misc()
 await tajweed()
+await login()
 
 await browser.close()
 const failed = results.filter((r) => !r.ok)

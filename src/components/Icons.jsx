@@ -28,3 +28,4 @@ export const Grip = (p) => I(<><circle cx="9" cy="6" r="1.300" fill="currentColo
 export const SkipBack = (p) => I(<><path d="M5 5v14" /><path d="M19 5.500v13L9 12z" fill="currentColor" /></>, p)
 export const SkipForward = (p) => I(<><path d="M19 5v14" /><path d="M5 5.500v13L15 12z" fill="currentColor" /></>, p)
 export const Excerpt = (p) => I(<><path d="M4 6h16M4 11h9" /><path d="M4 16h6" /><path d="M17 14v6M14 17h6" /></>, p)
+export const LogOut = (p) => I(<><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4" /><path d="M16 8l4 4-4 4M20 12H9" /></>, p)

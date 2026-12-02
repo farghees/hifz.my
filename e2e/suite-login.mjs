@@ -1,0 +1,124 @@
+// Google login + progress sync, end to end against the REAL frontend build and the REAL server code.
+// Only Google is faked: the GIS script is replaced by a stub whose button hands the app an ID token signed with a
+// locally generated key, and the server verifies it against that key's JWKS (the same verifier the production server uses).
+// Runs its own origin (static dist + /api on one loopback port), so it needs no deployment and no Google Client ID.
+import { createReadStream, existsSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join, normalize } from 'node:path'
+import { createApp } from '../server/app.js'
+import { openDb } from '../server/db.js'
+import { createGoogleVerifier } from '../server/google.js'
+import { CLIENT_ID, makeKeys, signToken } from '../server/test-helpers.js'
+import { ROOT, assert, check, newPage, poll } from './helpers.mjs'
+
+const DIST = join(ROOT, 'dist')
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' }
+
+const FAKE_GIS = `window.google = { accounts: { id: (() => { let cb
+  return { initialize: (c) => { cb = c.callback },
+    renderButton: (el) => { const b = document.createElement('button'); b.id = 'fake-gis'; b.textContent = 'Fake Google'; b.onclick = () => cb({ credential: window.__CRED }); el.appendChild(b) } } })() } }`
+
+async function startOrigin({ clientId }) {
+  const keys = await makeKeys()
+  const db = openDb(':memory:')
+  let api
+  const server = createServer((req, res) => {
+    if (req.url.startsWith('/api/')) return api(req, res)
+    const path = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[/\\])+/, '')
+    let file = join(DIST, path)
+    if (!existsSync(file) || !extname(file)) file = join(DIST, 'index.html') // SPA fallback
+    res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' })
+    createReadStream(file).pipe(res)
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  const config = { googleClientId: clientId, allowedOrigins: [origin] }
+  api = createApp({ config, db, verifyGoogle: clientId ? createGoogleVerifier({ clientId, jwks: keys.jwks }) : null })
+  return { origin, db, keys, close: () => new Promise((r) => server.close(r)) }
+}
+
+const gisStub = [['https://accounts.google.com/gsi/client', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_GIS })]]
+const localProgress = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('hifz.full.progress.v1') || 'null'))
+const seedLocal = (page, doc) => page.addInitScript((d) => { if (!localStorage.getItem('hifz.full.progress.v1')) localStorage.setItem('hifz.full.progress.v1', JSON.stringify(d)) }, doc)
+const serverProgress = (origin, cookie) => fetch(origin + '/api/progress', { headers: { Cookie: cookie } }).then((r) => r.json())
+
+export default async function run() {
+  const withClientId = await startOrigin({ clientId: CLIENT_ID })
+  const noClientId = await startOrigin({ clientId: '' })
+  try {
+    await check('login: no client id configured -> the "akan datang" button stays disabled, no Google script loaded', async () => {
+      const { page, ctx } = await newPage({ routes: gisStub })
+      let gisRequested = false
+      page.on('request', (r) => { if (r.url().includes('accounts.google.com')) gisRequested = true })
+      await page.goto(noClientId.origin + '/', { waitUntil: 'networkidle' })
+      assert(await page.getByRole('button', { name: 'Log masuk dengan Google (akan datang)' }).isDisabled(), 'placeholder stays disabled')
+      assert(!gisRequested, 'GIS must not load without a client id')
+      await ctx.close()
+    })
+
+    await check('login: Google sign-in merges guest + account progress, syncs, survives reload, log keluar keeps local data', async () => {
+      const guestDoc = { v: 1, updatedAt: 100, lastRead: null, surahs: { 2: { read: [[1, 10]], listened: [], memorised: [], memAt: 0 } }, bookmarks: {} }
+      // the account already has progress from "another device"
+      const seed = await fetch(withClientId.origin + '/api/auth/google', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Origin: withClientId.origin },
+        body: JSON.stringify({ credential: await signToken(withClientId.keys, { sub: 'e2e-user' }) }),
+      })
+      const otherCookie = seed.headers.getSetCookie()[0].split(';')[0]
+      await fetch(withClientId.origin + '/api/progress', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: withClientId.origin, Cookie: otherCookie },
+        body: JSON.stringify({ v: 1, updatedAt: 200, lastRead: null, surahs: { 2: { read: [[8, 30]], listened: [], memorised: [], memAt: 0 }, 18: { read: [[1, 5]], listened: [], memorised: [], memAt: 0 } }, bookmarks: {} }),
+      })
+
+      const { page, ctx } = await newPage({ routes: gisStub })
+      await seedLocal(page, guestDoc)
+      await page.goto(withClientId.origin + '/', { waitUntil: 'networkidle' })
+      const token = await signToken(withClientId.keys, { sub: 'e2e-user', name: 'Aisyah Test', picture: '' })
+      await page.evaluate((t) => { window.__CRED = t }, token)
+      await page.locator('#fake-gis').click()
+      await page.getByRole('button', { name: 'Log keluar', exact: true }).waitFor({ timeout: 10000 })
+      assert((await page.locator('.user-chip').innerText()).includes('Log keluar'), 'signed-in chip')
+      assert((await page.getByRole('button', { name: /Log masuk dengan Google/ }).count()) === 0, 'guest button gone')
+
+      await poll(async () => (await localProgress(page)).surahs[18], { what: 'remote progress merged into local' })
+      const local = await localProgress(page)
+      assert(JSON.stringify(local.surahs[2].read) === '[[1,30]]', 'guest 1-10 and account 8-30 unioned locally: ' + JSON.stringify(local.surahs[2]))
+      const remote = await serverProgress(withClientId.origin, otherCookie)
+      assert(JSON.stringify(remote.surahs[2].read) === '[[1,30]]', 'server holds the merge: ' + JSON.stringify(remote.surahs[2]))
+
+      // a later local change is pushed ~3 s afterwards
+      await page.goto(withClientId.origin + '/surah/112', { waitUntil: 'networkidle' })
+      await page.waitForSelector('.ayah, .mv')
+      await page.getByRole('button', { name: 'Penanda ayat 2', exact: true }).click()
+      const pushed = await poll(async () => (await serverProgress(withClientId.origin, otherCookie)).bookmarks['112:2'], { timeout: 12000, what: 'debounced push of the bookmark' })
+      assert(pushed && !pushed.del, 'bookmark reached the server')
+
+      // reload: cookie still valid -> still signed in
+      await page.reload({ waitUntil: 'networkidle' })
+      await page.getByRole('button', { name: 'Log keluar', exact: true }).waitFor({ timeout: 10000 })
+
+      // log keluar: guest again, local progress untouched, session gone
+      await page.getByRole('button', { name: 'Log keluar', exact: true }).click()
+      await page.locator('#fake-gis').waitFor({ timeout: 10000 })
+      const after = await localProgress(page)
+      assert(after.bookmarks['112:2'] && JSON.stringify(after.surahs[2].read) === '[[1,30]]', 'local data kept after sign-out')
+      assert((await fetch(withClientId.origin + '/api/me', { headers: { Cookie: otherCookie } })).status === 200, 'the other device session is unaffected')
+      assert(await page.evaluate(() => fetch('/api/me').then((r) => r.status)) === 401, 'this browser session ended')
+      await ctx.close()
+    })
+
+    await check('login: a rejected credential leaves the visitor a guest with their progress intact', async () => {
+      const { page, ctx } = await newPage({ routes: gisStub })
+      await page.goto(withClientId.origin + '/', { waitUntil: 'networkidle' })
+      const bad = await signToken(withClientId.keys, {}, { aud: 'someone-else' })
+      await page.evaluate((t) => { window.__CRED = t }, bad)
+      await page.locator('#fake-gis').click()
+      await page.locator('.toast').waitFor({ timeout: 5000 })
+      assert(/tidak berjaya/i.test(await page.locator('.toast').innerText()), 'failure toast')
+      assert((await page.getByRole('button', { name: 'Log keluar', exact: true }).count()) === 0, 'still a guest')
+      await ctx.close()
+    })
+  } finally {
+    await withClientId.close()
+    await noClientId.close()
+  }
+}
