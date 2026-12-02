@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { splitQpc } from '../src/lib/qpc.js'
-import { AFASY, ROOT, assert, audioState, check, go, newPage, poll } from './helpers.mjs'
+import { AFASY, ROOT, SHOTS, assert, audioState, check, go, newPage, poll } from './helpers.mjs'
 
 const verses = async (s) => JSON.parse(await readFile(join(ROOT, `public/data/surah/${s}.json`), 'utf8')).verses
 const WBW = /^https:\/\/audio\.qurancdn\.com\/wbw\/(\d{3}_\d{3}_\d{3})\.mp3$/
@@ -218,4 +218,42 @@ export default async function run() {
     assert((await page.locator('#a-67-1 .w').allInnerTexts()).join(' ') === body, 'word spans re-join to the verse')
     await ctx.close()
   })
+  // Word-by-word (karaoke) highlight of the recited word: Shuraim (10) has segments for 6235/6236 ayat. Playlist excerpt 32:5-9 starts
+  // after ayah 1, so the Ta'awwudh clip plays first and the chapter-file times must still line up with the lit words.
+  const PL = { v: 2, updatedAt: 1, items: [{ id: 'r32:5-9', kind: 'range', surah: 32, from: 5, to: 9 }], repeat: false, shuffle: false, starterDismissed: true }
+  const lit = (page) => page.evaluate(() => {
+    const els = [...document.querySelectorAll('.w.on')]
+    if (els.length !== 1) return { n: els.length }
+    const e = els[0]; const c = getComputedStyle(e)
+    const ayah = e.closest('.mv, .ayah')
+    const idx = [...ayah.querySelectorAll('.w')].indexOf(e) + 1
+    return { n: 1, idx, ayah: ayah.dataset.n, bg: c.backgroundColor, ink: c.color, tjInk: e.querySelector('.tj') ? getComputedStyle(e.querySelector('.tj')).color : null, ring: c.boxShadow }
+  })
+  for (const [view, tajweed, scheme] of [['mushaf', true, 'dark'], ['mushaf', false, 'dark'], ['verse', true, 'dark'], ['mushaf', true, 'light']]) {
+    await check(`word highlight (${view}, tajweed ${tajweed ? 'on' : 'off'}, ${scheme}): playlist excerpt 32:5-9 after the Ta'awwudh lights exactly ONE solid word that advances with the recitation, audible ink contrast`, async () => {
+      const { page, ctx } = await newPage({ width: 375, height: 800, colorScheme: scheme, playlist: PL, settings: { reciterId: 10, view, tajweed, wordAudio: true, theme: scheme } })
+      await go(page, '/playlist')
+      await page.getByRole('button', { name: 'Main semua' }).click()
+      await page.waitForTimeout(400)
+      await page.evaluate(() => { history.pushState({}, '', '/surah/32'); dispatchEvent(new PopStateEvent('popstate')) }) // look at the reader, playback goes on
+      const seen = []
+      await poll(async () => { let l = await lit(page); if (l.n === 1 && (!seen.length || seen.at(-1).idx !== l.idx || seen.at(-1).ayah !== l.ayah)) { await page.waitForTimeout(130); const l2 = await lit(page); if (l2.n === 1 && l2.idx === l.idx && l2.ayah === l.ayah) seen.push(l2) } return seen.length >= 4 }, { timeout: 60000, every: 100, what: 'the lit word to advance 4 times' })
+      assert(seen[0].ayah === '5', 'first ayah is 32:5 (excerpt start), got ' + seen[0].ayah)
+      assert(seen.every((l) => l.bg !== 'rgba(0, 0, 0, 0)' && l.bg !== 'transparent'), 'lit word has a solid background: ' + JSON.stringify(seen[0]))
+      assert(seen.every((l) => l.ring !== 'none'), 'lit word has a ring')
+      const rgb = (c) => c.match(/\d+/g).slice(0, 3).map(Number)
+      const L = (c) => { const [r, g, b] = rgb(c).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+      const cr = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+      for (const l of seen) {
+        assert(cr(l.ink, l.bg) >= 4.5, `ink ${l.ink} on ${l.bg}: ${cr(l.ink, l.bg).toFixed(2)}`)
+        if (l.tjInk) assert(l.tjInk === l.ink, 'tajweed colour gives way to the highlight ink inside the lit word')
+      }
+      assert(new Set(seen.map((l) => l.idx)).size >= 3, 'different words were lit: ' + seen.map((l) => `${l.ayah}:${l.idx}`))
+      if (scheme === 'dark' && view === 'mushaf' && tajweed) { // the screenshot for the record
+        await page.screenshot({ path: join(SHOTS, 'wordhl-mushaf-tajweed-375.png') })
+      }
+      await ctx.close()
+      return seen.map((l) => `${l.ayah}:${l.idx}`).join(' ')
+    })
+  }
 }

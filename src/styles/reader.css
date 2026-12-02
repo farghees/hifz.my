@@ -69,12 +69,17 @@
 .act:active { transform: scale(0.9); }
 .act.on { color: var(--gold); background: var(--gold-soft); }
 .ar { font-size: var(--ar-size); line-height: 2.05; text-align: right; word-spacing: 0.06em; margin-bottom: var(--space-3); overflow-wrap: anywhere; }
-.ar .w { border-radius: 8px; transition: background var(--dur-fast), color var(--dur-fast); }
+.ar .w { border-radius: 8px; transition: background 60ms, color 60ms; } /* near-instant: short words must reach the full highlight */
 /* Only the ayah being recited pads its words (as it always did): every other ayah renders its words with no padding, so tap-to-hear
    and tajweed colours never change the line breaks of the text. */
 .ayah.active .ar .w { padding: 0 2px; }
 .ayah.active .ar .w.glues { padding-inline-end: 0; } .ayah.active .ar .w.glued { padding-inline-start: 0; } /* parts of one written word: no gap */
-.ar .w.on { background: color-mix(in srgb, var(--gold-fill) 34%, transparent); color: var(--ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold-fill) 34%, transparent); }
+/* The word being recited (karaoke): a solid pill that stands out from the (subtle) ayah wash, in verse view AND in the mushaf
+   (mushaf runs are .mushaf-run, not .ar, so this must not be scoped to .ar). Tajweed colours inside it give way to the highlight
+   ink: they are only contrast-safe on the wash, not on the pill. The 3px shadow in the pill colour grows the pill without padding
+   (no reflow). Colours: tokens.css --wh-bg / --wh-ink (AA in both themes). */
+.w.on { background: var(--wh-bg); color: var(--wh-ink); box-shadow: 0 0 0 3px var(--wh-bg); border-radius: 8px; }
+.w.on .tj { color: inherit; }
 
 /* tap to hear: the word is a tap target; .hear = its clip is sounding (own state, apart from .on = the recitation is on it) */
 .reader-body.wt .w { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -86,8 +91,8 @@
 .tj-0 { color: var(--tj-0); } .tj-1 { color: var(--tj-1); } .tj-2 { color: var(--tj-2); } .tj-3 { color: var(--tj-3); } .tj-4 { color: var(--tj-4); } .tj-5 { color: var(--tj-5); }
 .tj-6 { color: var(--tj-6); } .tj-7 { color: var(--tj-7); } .tj-8 { color: var(--tj-8); } .tj-9 { color: var(--tj-9); } .tj-10 { color: var(--tj-10); } .tj-11 { color: var(--tj-11); }
 .tj-12 { color: var(--tj-12); } .tj-13 { color: var(--tj-13); } .tj-14 { color: var(--tj-14); } .tj-15 { color: var(--tj-15); } .tj-16 { color: var(--tj-16); }
-/* while colours are on the current-word / sounding-word wash is lighter (contrast), the ring carries the highlight */
-.reader-body.tj-on .ar .w.on, .reader-body.tj-on .w.hear, .reader-body.tj-on.wt .w.hear:hover { background: color-mix(in srgb, var(--gold-fill) var(--tj-hl-pct), transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold-fill) 70%, transparent); }
+/* while colours are on the sounding-word (tap) wash is lighter (contrast), the ring carries the highlight */
+.reader-body.tj-on .w.hear, .reader-body.tj-on.wt .w.hear:hover { background: color-mix(in srgb, var(--gold-fill) var(--tj-hl-pct), transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold-fill) 70%, transparent); }
 
 /* tajweed key */
 .tj-legend { margin: var(--space-3) 0 var(--space-4); border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--surface); }
@@ -121,7 +126,7 @@
 .mv { cursor: pointer; border-radius: 10px; padding: 2px 0; transition: background var(--dur-fast); scroll-margin-top: calc(var(--header-h) + 72px); scroll-margin-bottom: calc(var(--player-h) + 16px); }
 .reader-body:not(.wt) .mv:hover { background: var(--accent-soft); }
 .reader-body.wt .mv { cursor: default; } /* with tap-to-hear a tap on a word plays the word; the ۝ mark (a button) plays the ayah */
-.mv.active { background: var(--wash); box-shadow: 0 0 0 4px var(--wash); }
+.mv.active { background: color-mix(in srgb, var(--wash) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--wash) 60%, transparent); } /* the ayah stays a soft backdrop; the word is the highlight */
 .mv.flash { animation: flash 2.4s var(--ease); }
 .end-mark { border: 0; background: none; padding: 0 2px; color: var(--gold); font-family: var(--font-quran); font-size: 1em; line-height: 1; vertical-align: baseline; }
 .end-mark:hover { color: var(--accent); }
