@@ -143,7 +143,8 @@ export default async function run() {
     await go(narrow.page, '/')
     assert(!(await geom(narrow.page)).shown, '375px: picker hidden (the settings drawer has it)')
     await narrow.ctx.close()
-    const me = [['**/api/config', (r) => r.fulfill({ json: { googleClientId: 'x.apps.googleusercontent.com' } })], ['**/api/me', (r) => r.fulfill({ json: { user: { name: 'Muhammad Abdul Rahman', email: 'a@b.c', picture: '' } } })], ['https://accounts.google.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' })]]
+    const me = [['**/api/config', (r) => r.fulfill({ json: { googleClientId: 'x.apps.googleusercontent.com' } })], ['**/api/me', (r) => r.fulfill({ json: { user: { name: 'Muhammad Abdul Rahman', email: 'a@b.c', picture: '' } } })], ['https://accounts.google.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' })],
+      ['**/api/progress', (r) => r.abort()], ['**/api/playlist', (r) => r.abort()]] // (a real server would 401 the sync calls of this fake session)
     const out = await newPage({ lang: 'en', width: 390, height: 700, routes: me })
     await go(out.page, '/')
     await out.page.waitForSelector('.user-chip')
