@@ -6,6 +6,7 @@ import { browser, results, t0 } from './helpers.mjs'
 import arfont from './suite-arfont.mjs'
 import audio from './suite-audio.mjs'
 import excerpt from './suite-excerpt.mjs'
+import i18n from './suite-i18n.mjs'
 import intro from './suite-intro.mjs'
 import login from './suite-login.mjs'
 import misc from './suite-misc.mjs'
@@ -22,6 +23,7 @@ await excerpt()
 await misc()
 await tajweed()
 await login()
+await i18n()
 
 await browser.close()
 const failed = results.filter((r) => !r.ok)

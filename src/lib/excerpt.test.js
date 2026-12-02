@@ -6,12 +6,16 @@ describe('validateExcerpt (1 <= from <= to <= count)', () => {
     expect(validateExcerpt('285', '286', 286)).toEqual({ ok: true, from: 285, to: 286 })
     expect(validateExcerpt(' 5 ', '5', 7)).toEqual({ ok: true, from: 5, to: 5 })
   })
-  it('rejects empty, zero, non-numeric, reversed and out-of-range input with a Malay message', () => {
+  it('rejects empty, zero, non-numeric, reversed and out-of-range input with an error code (the dialog translates it)', () => {
     for (const [f, t] of [['', '3'], ['3', ''], ['0', '3'], ['a', '3'], ['5', '3'], ['1', '8'], ['8', '8'], ['1.5', '3'], ['-1', '3']]) {
       const r = validateExcerpt(f, t, 7)
       expect(r.ok).toBe(false)
-      expect(r.error).toMatch(/ayat/)
+      expect(['number', 'bounds', 'order']).toContain(r.error)
+      expect(r.max).toBe(7)
     }
+    expect(validateExcerpt('a', '3', 7).error).toBe('number')
+    expect(validateExcerpt('1', '8', 7).error).toBe('bounds')
+    expect(validateExcerpt('5', '3', 7).error).toBe('order')
   })
 })
 

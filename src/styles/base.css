@@ -36,8 +36,6 @@ dl, dd { margin: 0; }
 .skip-link { position: fixed; left: 12px; top: -80px; z-index: 100; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: var(--r-md); transition: top var(--dur-fast); }
 .skip-link:focus { top: 12px; }
 .eyebrow { font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
-.bi { display: inline-flex; flex-direction: column; line-height: 1.15; }
-.bi-en { font-size: 0.72em; opacity: 0.72; font-weight: 400; letter-spacing: 0.02em; text-transform: none; }
 .empty { padding: var(--space-6) 0; color: var(--muted); }
 
 /* ornament strip (pucuk rebung — bamboo-shoot motif from Malay songket) */

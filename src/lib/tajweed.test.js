@@ -65,13 +65,8 @@ describe('rule table', () => {
     expect(ruleCode('qalaqah')).toBe(7)
     expect(ruleCode('nope')).toBeUndefined()
   })
-  it('names every rule in Malay for the legend', () => {
-    for (const r of TAJWEED_RULES) {
-      expect(r.label.length).toBeGreaterThan(3)
-      expect(r.hint.length).toBeGreaterThan(10)
-      expect(['silent', 'mad', 'nun', 'mim', 'other']).toContain(r.group)
-    }
-    expect(new Set(TAJWEED_RULES.map((r) => r.label)).size).toBe(TAJWEED_RULES.length)
+  it('puts every rule in a legend group (names and hints are translated: see src/i18n/i18n.test.js)', () => {
+    for (const r of TAJWEED_RULES) expect(['silent', 'mad', 'nun', 'mim', 'other']).toContain(r.group)
   })
 })
 

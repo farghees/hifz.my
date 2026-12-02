@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { useSettings } from '../../hooks/useSettings.jsx'
+import { useT } from '../../i18n/I18nContext.jsx'
 import { endMark, verseArabic } from '../../lib/arabicText.js'
 import LiveWords, { StaticWords } from './LiveWords.jsx'
 import SurahHeading, { Bismillah } from './SurahHeading.jsx'
@@ -9,6 +10,7 @@ import SurahHeading, { Bismillah } from './SurahHeading.jsx'
  * Surah headings/bismillah interrupt the flow exactly where a surah begins.
  */
 export default function MushafFlow({ blocks, chapters, active, bismillahOn = null, onPlay, showHeadings, tajweed }) {
+  const t = useT()
   const { settings } = useSettings()
   const tap = settings.wordAudio // a tap on a word plays the word; a tap elsewhere on the ayah still plays the ayah (as before)
   const out = []
@@ -27,9 +29,9 @@ export default function MushafFlow({ blocks, chapters, active, bismillahOn = nul
       if (v.p !== page) {
         closeRun()
         out.push(
-          <div key={`p-${v.p}`} className="page-sep" role="separator" aria-label={`Muka surat ${v.p}`}>
-            <span>Muka {v.p}</span>
-            {v.j !== juz && <span className="page-juz">Juz {v.j}</span>}
+          <div key={`p-${v.p}`} className="page-sep" role="separator" aria-label={t('page.sepLabel', { n: v.p })}>
+            <span>{t('page.sepShort', { n: v.p })}</span>
+            {v.j !== juz && <span className="page-juz">{t('page.sepJuz', { n: v.j })}</span>}
           </div>,
         )
         page = v.p
@@ -43,7 +45,7 @@ export default function MushafFlow({ blocks, chapters, active, bismillahOn = nul
         <span key={v.n} id={`a-${b.s}-${v.n}`} data-s={b.s} data-n={v.n} className={'mv' + (on ? ' active' : '')}
           onClick={(e) => { if (!(tap && e.target.closest?.('[data-w]'))) onPlay(b.s, v.n) }}>
           {on ? <LiveWords s={b.s} n={v.n} text={text} field={field} flat={flat} tap={tap} /> : <StaticWords s={b.s} n={v.n} text={text} field={field} flat={flat} tap={tap} />}{' '}
-          <button className="end-mark" onClick={(e) => { e.stopPropagation(); onPlay(b.s, v.n) }} aria-label={`Main dari ayat ${v.n}`}>{endMark(v.n, field)}</button>{' '}
+          <button className="end-mark" onClick={(e) => { e.stopPropagation(); onPlay(b.s, v.n) }} aria-label={t('mushaf.playFrom', { n: v.n })}>{endMark(v.n, field)}</button>{' '}
         </span>,
       )
     }

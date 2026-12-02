@@ -1,4 +1,4 @@
-// Pure playlist ("Senarai Main") logic: ordering, shuffle, repeat, next/prev, what happens when
+// Pure playlist logic: ordering, shuffle, repeat, next/prev, what happens when
 // a playlist item (a whole surah or an excerpt of one) finishes. Items are { id, kind, surah, from?, to? }
 // (lib/playlistItems.js); the current item is always identified by its id, because one surah can
 // appear several times. No React, no storage — unit tested in playlistLogic.test.js.
@@ -73,8 +73,9 @@ export function totalDuration(items, durations) {
   return sum
 }
 
-export function formatDuration(ms) {
+/** "1h 05m" / "9m" (units come from the translator `t`: time.hm / time.m). */
+export function formatDuration(ms, t) {
   const m = Math.round(ms / 60000)
   const h = Math.floor(m / 60)
-  return h ? `${h}j ${String(m % 60).padStart(2, '0')}m` : `${m}m`
+  return h ? t('time.hm', { h, m: String(m % 60).padStart(2, '0') }) : t('time.m', { m })
 }

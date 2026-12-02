@@ -10,6 +10,7 @@ import { AuthProvider } from './hooks/useAuth.jsx'
 import { ChaptersProvider, useChapters } from './hooks/useData.jsx'
 import { PlayerProvider } from './hooks/usePlayer.jsx'
 import { SettingsProvider, useSettings } from './hooks/useSettings.jsx'
+import { I18nProvider, useT } from './i18n/I18nContext.jsx'
 import { useShortcuts } from './hooks/useShortcuts.js'
 import { useWakeLock } from './hooks/useWakeLock.js'
 import Home from './pages/Home.jsx'
@@ -29,12 +30,13 @@ function ScrollTop() {
 }
 
 function Shell() {
+  const t = useT()
   useShortcuts()
   useWakeLock()
   const { chapters, status, reload } = useChapters()
   return (
     <>
-      <a className="skip-link" href="#main">Langkau ke kandungan</a>
+      <a className="skip-link" href="#main">{t('app.skip')}</a>
       <Header />
       <main id="main" className="site-main" tabIndex={-1}>
         {status === 'ok' ? (
@@ -48,7 +50,7 @@ function Shell() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         ) : status === 'error' ? (
-          <div className="notice" role="alert"><p>Data surah tidak dapat dimuatkan.</p><button className="btn" onClick={reload}>Cuba lagi</button></div>
+          <div className="notice" role="alert"><p>{t('app.dataError')}</p><button className="btn" onClick={reload}>{t('common.retry')}</button></div>
         ) : (
           <div className="skeleton" aria-busy="true"><i /><i /><i /></div>
         )}
@@ -74,20 +76,28 @@ function PlayerRoot({ children }) {
   return <PlayerProvider onAutoAdvance={onAutoAdvance}>{children}</PlayerProvider>
 }
 
+/** The interface language lives in the settings (persisted); this feeds it to the i18n context. */
+function SettingsLang({ children }) {
+  const { settings } = useSettings()
+  return <I18nProvider lang={settings.lang}>{children}</I18nProvider>
+}
+
 export default function App() {
   return (
     <BrowserRouter basename={basename}>
       <SettingsProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <ChaptersProvider>
-              <PlayerRoot>
-                <ScrollTop />
-                <Shell />
-              </PlayerRoot>
-            </ChaptersProvider>
-          </AuthProvider>
-        </ToastProvider>
+        <SettingsLang>
+          <ToastProvider>
+            <AuthProvider>
+              <ChaptersProvider>
+                <PlayerRoot>
+                  <ScrollTop />
+                  <Shell />
+                </PlayerRoot>
+              </ChaptersProvider>
+            </AuthProvider>
+          </ToastProvider>
+        </SettingsLang>
       </SettingsProvider>
     </BrowserRouter>
   )

@@ -1,14 +1,14 @@
-// Pure helpers for "Simpan petikan" (save an excerpt) and the /surah/:id/:from-:to deep link.
+// Pure helpers for "Save excerpt" and the /surah/:id/:from-:to deep link.
 import { MAX_AYAH } from './playlistItems.js'
 
-/** Validate the dialog inputs: 1 <= from <= to <= max. Returns { ok, from, to } or { ok:false, error }. */
+/** Validate the dialog inputs: 1 <= from <= to <= max. Returns { ok, from, to } or { ok:false, error: 'number'|'bounds'|'order', max } (the dialog translates the code). */
 export function validateExcerpt(fromRaw, toRaw, max = MAX_AYAH) {
   const num = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(v) : NaN)
   const from = num(fromRaw)
   const to = num(toRaw)
-  if (!Number.isInteger(from) || !Number.isInteger(to)) return { ok: false, error: `Masukkan nombor ayat sah (1–${max}).` }
-  if (from < 1 || to > max) return { ok: false, error: `Nombor ayat mesti antara 1 dan ${max}.` }
-  if (from > to) return { ok: false, error: '"Dari ayat" tidak boleh melebihi "Hingga ayat".' }
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return { ok: false, error: 'number', max }
+  if (from < 1 || to > max) return { ok: false, error: 'bounds', max }
+  if (from > to) return { ok: false, error: 'order', max }
   return { ok: true, from, to }
 }
 

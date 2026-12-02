@@ -17,6 +17,7 @@ import { fetchTrack } from '../lib/api.js'
 import { artwork } from '../lib/artwork.js'
 import { bismillahSource, decideBismillah } from '../lib/bismillah.js'
 import { planIntro, taawwudhClip } from '../lib/intro.js'
+import { useT } from '../i18n/I18nContext.jsx'
 import { isRange, itemShort } from '../lib/playlistItems.js'
 import { buildOrder, decideAfterEnded, itemContaining, positionIn, stepOrder } from '../lib/playlistLogic.js'
 import { effectiveRepeat, normalizeRepeat } from '../lib/repeat.js'
@@ -55,6 +56,7 @@ const ClockCtx = createContext(null)
 
 export function PlayerProvider({ children, onAutoAdvance }) {
   const { settings, set } = useSettings()
+  const t = useT()
   const { chapters } = useChapters()
   const reciters = useReciters()
   const progress = useProgressActions()
@@ -454,14 +456,14 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     const r = reciters.list.find((x) => x.id === settings.reciterId)
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: plMode && isRange(curItem) ? itemShort(curItem, ch?.name ?? 'Surah ' + curItem.surah) : `${ch?.name ?? 'Surah ' + ui.chapter}${ui.ayah ? ` · ayat ${ui.ayah}` : ''}`,
-        artist: r?.name ?? 'Quran', album: plMode ? 'Senarai Main · Mushaf Hifz' : 'Mushaf Hifz · hifz.my', artwork: artwork(),
+        title: plMode && isRange(curItem) ? itemShort(curItem, ch?.name ?? 'Surah ' + curItem.surah) : ui.ayah ? t('media.titleAyah', { name: ch?.name ?? 'Surah ' + ui.chapter, n: ui.ayah }) : (ch?.name ?? 'Surah ' + ui.chapter),
+        artist: r?.name ?? 'Quran', album: t(plMode ? 'media.albumPlaylist' : 'media.album'), artwork: artwork(),
       })
       navigator.mediaSession.playbackState = ui.playing ? 'playing' : 'paused'
       const handlers = { play: toggle, pause: toggle, previoustrack: plMode ? () => skipItem(-1) : prev, nexttrack: plMode ? () => skipItem(1) : next }
       for (const [k, f] of Object.entries(handlers)) { try { navigator.mediaSession.setActionHandler(k, f) } catch { /* unsupported */ } }
     } catch { /* ignore */ }
-  }, [ui.chapter, ui.ayah, ui.playing, chapters, reciters.list, settings.reciterId, plMode, curItem, skipItem, toggle, prev, next])
+  }, [ui.chapter, ui.ayah, ui.playing, chapters, reciters.list, settings.reciterId, plMode, curItem, skipItem, toggle, prev, next, t])
 
   const value = useMemo(() => ({
     ui, audio, reciters, startPoint, setStartPoint, playAyah, repeatAyah, toggle, next, prev, seek, retry,

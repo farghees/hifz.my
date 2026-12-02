@@ -8,6 +8,8 @@ import { ayahParam } from '../../lib/excerpt.js'
 import { usePlayer } from '../../hooks/usePlayer.jsx'
 import { usePlaylist, usePlaylistActions } from '../../hooks/usePlaylist.js'
 import { useSettings } from '../../hooks/useSettings.jsx'
+import { useLang, useT } from '../../i18n/I18nContext.jsx'
+import { surahMeaning } from '../../i18n/meaning.js'
 import { ArrowDown, ArrowUp, Grip, ListMusic, Play, Shuffle, Trash } from '../Icons.jsx'
 import { Repeat } from '../Icons.jsx'
 import StarBadge from '../StarBadge.jsx'
@@ -35,6 +37,8 @@ function useDurations(items, reciterId) {
 }
 
 export default function PlaylistPanel() {
+  const t = useT()
+  const { lang } = useLang()
   const { chapters } = useChapters()
   const pl = usePlaylist()
   const act = usePlaylistActions()
@@ -53,19 +57,19 @@ export default function PlaylistPanel() {
     return (
       <div className="pl-empty">
         <ListMusic width={36} height={36} />
-        <h2>Senarai Main anda kosong</h2>
-        <p className="muted">Ketik ikon hati pada mana-mana surah untuk menambahnya, atau mulakan dengan set cadangan.</p>
+        <h2>{t('pl.emptyTitle')}</h2>
+        <p className="muted">{t('pl.emptyText')}</p>
         {!pl.starterDismissed && (
           <div className="pl-starter">
-            <p className="eyebrow">Set cadangan</p>
+            <p className="eyebrow">{t('pl.starterTitle')}</p>
             <ul>{STARTER.map((id) => <li key={id}><StarBadge n={id} small />{nameOf(id)?.name}</li>)}</ul>
             <div className="pl-starter-actions">
-              <button className="btn primary" onClick={() => { act.addSurahs(STARTER); toast('Set cadangan ditambah') }}>Tambah set cadangan</button>
-              <button className="btn" onClick={act.dismissStarter}>Tidak, terima kasih</button>
+              <button className="btn primary" onClick={() => { act.addSurahs(STARTER); toast(t('pl.starterAdded')) }}>{t('pl.starterAdd')}</button>
+              <button className="btn" onClick={act.dismissStarter}>{t('pl.starterNo')}</button>
             </div>
           </div>
         )}
-        <Link className="btn" to="/">Pilih surah</Link>
+        <Link className="btn" to="/">{t('pl.pickSurah')}</Link>
       </div>
     )
   }
@@ -74,20 +78,21 @@ export default function PlaylistPanel() {
   return (
     <div className="pl">
       <div className="pl-bar">
-        <button className="btn primary" onClick={() => playPlaylist()}><Play width={18} height={18} /> Main semua</button>
-        <button className={'chip-btn' + (pl.shuffle ? ' on' : '')} aria-pressed={pl.shuffle} onClick={() => act.setShuffle(!pl.shuffle)}><Shuffle width={16} height={16} /> Rawak</button>
-        <button className={'chip-btn' + (pl.repeat ? ' on' : '')} aria-pressed={pl.repeat} onClick={() => act.setRepeat(!pl.repeat)}><Repeat width={16} height={16} /> Ulang senarai</button>
+        <button className="btn primary" onClick={() => playPlaylist()}><Play width={18} height={18} /> {t('pl.playAll')}</button>
+        <button className={'chip-btn' + (pl.shuffle ? ' on' : '')} aria-pressed={pl.shuffle} onClick={() => act.setShuffle(!pl.shuffle)}><Shuffle width={16} height={16} /> {t('pl.shuffle')}</button>
+        <button className={'chip-btn' + (pl.repeat ? ' on' : '')} aria-pressed={pl.repeat} onClick={() => act.setRepeat(!pl.repeat)}><Repeat width={16} height={16} /> {t('pl.repeat')}</button>
         {confirmClear
-          ? <button className="btn danger sm" onClick={() => { act.clear(); setConfirmClear(false) }}>Pasti? Kosongkan</button>
-          : <button className="btn sm" onClick={() => setConfirmClear(true)}><Trash width={16} height={16} /> Kosongkan</button>}
+          ? <button className="btn danger sm" onClick={() => { act.clear(); setConfirmClear(false) }}>{t('pl.clearConfirm')}</button>
+          : <button className="btn sm" onClick={() => setConfirmClear(true)}><Trash width={16} height={16} /> {t('pl.clear')}</button>}
       </div>
       <p className="pl-summary muted">
-        {pl.items.length - ranges} surah{ranges > 0 && <> · {ranges} petikan</>}{total != null && <> · jumlah {formatDuration(total)}</>} · seret <Grip width={14} height={14} className="inline-icon" /> atau guna anak panah untuk susun semula
+        {[t('pl.countSurahs', { n: pl.items.length - ranges }), ranges > 0 && t('pl.countExcerpts', { n: ranges }), total != null && t('pl.total', { time: formatDuration(total, t) })].filter(Boolean).join(' · ')}
+        {' · '}<Grip width={14} height={14} className="inline-icon" /> {t('pl.reorderHint')}
       </p>
-      <ol className="pl-list" aria-label="Senarai Main">
+      <ol className="pl-list" aria-label={t('pl.listLabel')}>
         {pl.items.map((item, i) => {
           const c = nameOf(item.surah)
-          const title = itemTitle(item, c?.name)
+          const title = itemTitle(item, c?.name, t)
           const range = isRange(item)
           const current = plMode && plItem?.id === item.id
           const dur = durations[item.id]
@@ -101,15 +106,15 @@ export default function PlaylistPanel() {
               <span className="pl-grip" aria-hidden="true"><Grip /></span>
               <StarBadge n={item.surah} small />
               <Link to={range ? `/surah/${item.surah}/${ayahParam(item.from, item.to)}` : `/surah/${item.surah}`} className="pl-name">
-                <strong>{c?.name}{range && <span className="pl-sub-range"> · {rangeText(item.from, item.to)}</span>}</strong>
-                <span className="muted small">{c?.ms} · {range ? `${item.to - item.from + 1} ayat` : `${c?.n} ayat`} · {Number.isFinite(dur) ? formatDuration(dur) : '—'}</span>
+                <strong>{c?.name}{range && <span className="pl-sub-range"> · {rangeText(item.from, item.to, t)}</span>}</strong>
+                <span className="muted small">{c && surahMeaning(c, lang)} · {t('surah.verses', { n: range ? item.to - item.from + 1 : c?.n })} · {Number.isFinite(dur) ? formatDuration(dur, t) : t('common.dash')}</span>
               </Link>
               <span className="pl-ar" lang="ar" dir="rtl">{c?.ar}</span>
               <span className="pl-actions">
-                <button className="act" onClick={() => (current ? toggle() : playPlaylist(item.id))} aria-label={`Main ${title}`}><Play /></button>
-                <button className="act" disabled={i === 0} onClick={() => act.move(i, i - 1)} aria-label={`Naikkan ${title}`}><ArrowUp /></button>
-                <button className="act" disabled={i === pl.items.length - 1} onClick={() => act.move(i, i + 1)} aria-label={`Turunkan ${title}`}><ArrowDown /></button>
-                <button className="act" onClick={() => act.remove(item.id)} aria-label={`Buang ${title} dari senarai`}><Trash /></button>
+                <button className="act" onClick={() => (current ? toggle() : playPlaylist(item.id))} aria-label={t('pl.rowPlay', { title })}><Play /></button>
+                <button className="act" disabled={i === 0} onClick={() => act.move(i, i - 1)} aria-label={t('pl.rowUp', { title })}><ArrowUp /></button>
+                <button className="act" disabled={i === pl.items.length - 1} onClick={() => act.move(i, i + 1)} aria-label={t('pl.rowDown', { title })}><ArrowDown /></button>
+                <button className="act" onClick={() => act.remove(item.id)} aria-label={t('pl.rowRemove', { title })}><Trash /></button>
               </span>
             </li>
           )

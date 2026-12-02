@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_ARABIC_FONT, normalizeArabicFont } from '../lib/arabicText.js'
+import { DEFAULT_LANG, normalizeLang } from '../i18n/translate.js'
 import { DEFAULT_REPEAT, normalizeRepeat, serializeRepeat } from '../lib/repeat.js'
 import { readJson, writeJson } from '../lib/storage.js'
 
@@ -8,6 +9,7 @@ export const DEFAULT_QARI = 10 // Sa'ud ash-Shuraim (Murattal), qdc id
 export const SPEEDS = [0.75, 1, 1.25]
 
 export const DEFAULTS = {
+  lang: DEFAULT_LANG, // interface language: 'en' (default, also for people who never chose) | 'ms' | 'id'
   arabicSize: 34, // px
   arabicFont: DEFAULT_ARABIC_FONT, // 'uthmani' (KFGQPC UthmanicHafs, as quran.com) | 'amiri' (Amiri Quran)
   showMs: true,
@@ -29,6 +31,7 @@ export const DEFAULTS = {
 function load() {
   const raw = readJson(SETTINGS_KEY, {})
   const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) }
+  s.lang = normalizeLang(s.lang)
   s.repeat = normalizeRepeat(s.repeat)
   s.arabicFont = normalizeArabicFont(s.arabicFont)
   s.reciteBismillah = s.reciteBismillah !== false

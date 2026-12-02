@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
+import { useT } from '../i18n/I18nContext.jsx'
 import { Close } from './Icons.jsx'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])'
 
 /** Accessible modal: Escape closes, Tab is trapped, focus returns to the opener. variant: 'drawer' | 'dialog' */
-export default function Modal({ open, onClose, title, variant = 'dialog', children, labelClose = 'Tutup' }) {
+export default function Modal({ open, onClose, title, variant = 'dialog', children, labelClose }) {
+  const t = useT()
   const ref = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -36,7 +38,7 @@ export default function Modal({ open, onClose, title, variant = 'dialog', childr
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label={labelClose}><Close /></button>
+          <button className="icon-btn" onClick={onClose} aria-label={labelClose ?? t('common.close')}><Close /></button>
         </div>
         <div className="modal-body">{children}</div>
       </div>

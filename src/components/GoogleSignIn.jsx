@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
+import { useT } from '../i18n/I18nContext.jsx'
 import { initGis, loadGis } from '../lib/gis.js'
 
 const mq = (q) => (typeof matchMedia === 'function' ? matchMedia(q) : null)
@@ -12,6 +13,7 @@ const variantNow = () => (mq('(min-width: 1000px)')?.matches ? 'full' : mq('(min
 export default function GoogleSignIn() {
   const { googleClientId, signIn } = useAuth()
   const { settings } = useSettings()
+  const t = useT()
   const host = useRef(null)
   const [state, setState] = useState('loading') // loading | ready | failed
   const [attempt, setAttempt] = useState(0)
@@ -37,22 +39,22 @@ export default function GoogleSignIn() {
         theme: dark ? 'filled_black' : 'outline',
         shape: 'pill',
         size: 'medium',
-        locale: 'ms',
+        locale: settings.lang, // GIS draws its own button text: 'en' | 'ms' | 'id'
       })
       setState('ready')
     }).catch(() => { if (!off) setState('failed') })
     return () => { off = true }
-  }, [googleClientId, signIn, variant, dark, attempt])
+  }, [googleClientId, signIn, variant, dark, attempt, settings.lang])
 
-  const label = state === 'failed' ? 'Log masuk Google tidak tersedia. Ketik untuk cuba lagi' : 'Log masuk dengan Google'
+  const label = state === 'failed' ? t('auth.signInUnavailable') : t('auth.signIn')
   return (
     <div className="g-signin">
       <div ref={host} className="g-gis" hidden={state !== 'ready'} />
       {state !== 'ready' && (
         <button className="btn google sm" disabled={state === 'loading'} aria-label={label} title={label}
           onClick={() => { setState('loading'); setAttempt((n) => n + 1) }}>
-          <span className="g-full" aria-hidden="true">{state === 'failed' ? 'Cuba lagi: Log masuk Google' : 'Log masuk dengan Google'}</span>
-          <span className="g-short" aria-hidden="true">{state === 'failed' ? 'Cuba lagi' : 'Log masuk'}</span>
+          <span className="g-full" aria-hidden="true">{state === 'failed' ? t('auth.retryFull') : t('auth.signIn')}</span>
+          <span className="g-short" aria-hidden="true">{state === 'failed' ? t('auth.retryShort') : t('auth.signInShort')}</span>
           <span className="g-glyph" aria-hidden="true">G</span>
         </button>
       )}

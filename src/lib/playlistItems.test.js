@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { itemCovers, itemShort, itemTitle, rangeDurationMs, rangeItem, rangeText, sanitizeItem, surahItem } from './playlistItems.js'
+import { makeT } from '../i18n/translate.js'
 import { normalizeTimings } from './timing.js'
+
+const ms = makeT('ms')
+const en = makeT('en')
 
 describe('playlist items', () => {
   it('builds stable ids from the content', () => {
@@ -21,10 +25,13 @@ describe('playlist items', () => {
     }
   })
   it('labels: row text, short title (lock screen) and range text', () => {
-    expect(rangeText(285, 286)).toBe('ayat 285–286')
-    expect(rangeText(255, 255)).toBe('ayat 255')
-    expect(itemTitle(surahItem(2), 'Al-Baqarah')).toBe('Al-Baqarah')
-    expect(itemTitle(rangeItem(2, 285, 286), 'Al-Baqarah')).toBe('Al-Baqarah · ayat 285–286')
+    expect(rangeText(285, 286, ms)).toBe('ayat 285–286')
+    expect(rangeText(255, 255, ms)).toBe('ayat 255')
+    expect(rangeText(285, 286, en)).toBe('verses 285–286')
+    expect(rangeText(255, 255, en)).toBe('verse 255')
+    expect(itemTitle(surahItem(2), 'Al-Baqarah', ms)).toBe('Al-Baqarah')
+    expect(itemTitle(rangeItem(2, 285, 286), 'Al-Baqarah', ms)).toBe('Al-Baqarah · ayat 285–286')
+    expect(itemTitle(rangeItem(2, 285, 286), 'Al-Baqarah', en)).toBe('Al-Baqarah · verses 285–286')
     expect(itemShort(rangeItem(2, 285, 286), 'Al-Baqarah')).toBe('Al-Baqarah 285–286')
     expect(itemShort(rangeItem(2, 255, 255), 'Al-Baqarah')).toBe('Al-Baqarah 255')
     expect(itemShort(surahItem(2), 'Al-Baqarah')).toBe('Al-Baqarah')

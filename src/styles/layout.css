@@ -11,6 +11,9 @@
 .header-nav a:hover { background: var(--accent-soft); color: var(--ink); }
 .header-nav a.active { background: var(--accent); color: var(--accent-ink); }
 .header-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.header-actions .select.lang-select { min-height: 36px; padding: 0 22px 0 11px; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%; } /* .select.sm sets padding too: same specificity here keeps the chevron clear of the letters */
+@media (max-width: 379px) { .header-actions .select.lang-select { display: none; } } /* too narrow for brand + icons + picker: the settings drawer has the full picker */
+@media (max-width: 559px) { .header-actions .select.lang-select.crowded { display: none; } } /* signed in: avatar + sign-out already fill the row, the drawer has the picker */
 .g-full, .g-short { display: none; }
 @media (min-width: 560px) { .brand-text small { display: block; } .g-glyph { display: none; } .g-short { display: inline; } }
 @media (min-width: 720px) { .header-nav { display: flex; } }

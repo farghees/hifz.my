@@ -37,7 +37,7 @@
 .pl-row .star { grid-area: star; }
 .pl-name { grid-area: name; display: grid; min-width: 0; color: var(--ink); text-decoration: none; }
 .pl-name strong { font-size: 1.05rem; }
-.pl-name .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-name .small { overflow-wrap: anywhere; } /* meaning · verses · duration wraps instead of losing the duration to an ellipsis (English strings are longer) */
 .pl-name:hover strong { color: var(--gold); }
 .pl-ar { grid-area: ar; font-size: 1.6rem; color: var(--accent); line-height: 1.3; }
 .pl-actions { grid-area: actions; display: flex; justify-content: flex-end; gap: 4px; border-top: 1px dashed var(--line-soft); padding-top: var(--space-2); }

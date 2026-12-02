@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import Bi from '../components/Bi.jsx'
 import BookmarkList from '../components/home/BookmarkList.jsx'
 import ContinueCard from '../components/home/ContinueCard.jsx'
 import JuzList from '../components/home/JuzList.jsx'
@@ -9,6 +8,7 @@ import SurahList from '../components/home/SurahList.jsx'
 import { Search } from '../components/Icons.jsx'
 import { useJuzIndex, useChapters } from '../hooks/useData.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
+import { useT } from '../i18n/I18nContext.jsx'
 import { useTitle } from '../hooks/useTitle.js'
 import { pickText } from '../lib/arabicText.js'
 import { describeRanges } from '../lib/indexes.js'
@@ -16,18 +16,19 @@ import { BISMILLAH } from '../lib/sampleText.js'
 import { normalizeSearch } from '../lib/text.js'
 
 const TABS = [
-  { id: 'surah', ms: 'Surah', en: '114' },
-  { id: 'juz', ms: 'Juz', en: '30' },
-  { id: 'playlist', ms: 'Senarai Main', en: 'Playlist' },
-  { id: 'bookmarks', ms: 'Penanda', en: 'Bookmarks' },
+  { id: 'surah', label: 'tab.surah' },
+  { id: 'juz', label: 'tab.juz' },
+  { id: 'playlist', label: 'tab.playlist' },
+  { id: 'bookmarks', label: 'tab.bookmarks' },
 ]
 
 export default function Home() {
-  useTitle('Baca, dengar & hafal')
+  const t = useT()
+  useTitle(t('title.home'))
   const { settings } = useSettings()
   const { chapters } = useChapters()
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'surah'
+  const tab = TABS.some((x) => x.id === params.get('tab')) ? params.get('tab') : 'surah'
   const q = params.get('q') ?? ''
   const juz = useJuzIndex()
 
@@ -42,7 +43,7 @@ export default function Home() {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!step) return
     e.preventDefault()
-    const next = TABS[(TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length].id
+    const next = TABS[(TABS.findIndex((x) => x.id === tab) + step + TABS.length) % TABS.length].id
     update({ tab: next === 'surah' ? '' : next })
     requestAnimationFrame(() => document.getElementById(`tab-${next}`)?.focus())
   }
@@ -63,30 +64,30 @@ export default function Home() {
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-panel">
-          <p className="eyebrow">Mushaf Hifz · Al-Quran penuh</p>
-          <h1 id="hero-title">Baca, dengar &amp; hafal <em>Al-Quran</em></h1>
-          <p className="lead">114 surah dengan terjemahan Melayu &amp; English, empat belas qari, dan ulangan ayat untuk menghafal.</p>
+          <p className="eyebrow">{t('home.eyebrow')}</p>
+          <h1 id="hero-title">{t('home.heroA')} <em>{t('home.heroB')}</em></h1>
+          <p className="lead">{t('home.lead')}</p>
           <p className="hero-ar" lang="ar" dir="rtl" aria-hidden="true">{pickText(BISMILLAH, settings.arabicFont)}</p>
           <div className="pucuk" aria-hidden="true" />
         </div>
         <ContinueCard />
       </section>
 
-      <section className="browse" aria-label="Senarai bacaan">
+      <section className="browse" aria-label={t('home.browse')}>
         <div className="browse-bar">
-          <div className="tabs" role="tablist" aria-label="Pilih senarai" onKeyDown={onTabKey}>
-            {TABS.map((t) => (
-              <button key={t.id} role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} id={`tab-${t.id}`} aria-controls="browse-panel"
-                className={tab === t.id ? 'on' : ''} onClick={() => update({ tab: t.id === 'surah' ? '' : t.id })}>
-                <Bi ms={t.ms} en={t.en} />
+          <div className="tabs" role="tablist" aria-label={t('home.tabs')} onKeyDown={onTabKey}>
+            {TABS.map((tab_) => (
+              <button key={tab_.id} role="tab" aria-selected={tab === tab_.id} tabIndex={tab === tab_.id ? 0 : -1} id={`tab-${tab_.id}`} aria-controls="browse-panel"
+                className={tab === tab_.id ? 'on' : ''} onClick={() => update({ tab: tab_.id === 'surah' ? '' : tab_.id })}>
+                {t(tab_.label)}
               </button>
             ))}
           </div>
           {(tab === 'surah' || tab === 'juz') && (
             <label className="search">
               <Search />
-              <span className="visually-hidden">Cari surah atau juz</span>
-              <input type="search" value={q} placeholder="Cari surah, makna atau nombor…" onChange={(e) => update({ q: e.target.value })} />
+              <span className="visually-hidden">{t('home.searchLabel')}</span>
+              <input type="search" value={q} placeholder={t('home.searchPlaceholder')} onChange={(e) => update({ q: e.target.value })} />
             </label>
           )}
         </div>
@@ -94,7 +95,7 @@ export default function Home() {
           {tab === 'surah' && <SurahList chapters={filtered} />}
           {tab === 'juz' && (juz.status === 'ok'
             ? <JuzList juzIndex={juz.data} chapters={chapters} juzNumbers={juzNumbers} />
-            : juz.status === 'error' ? <p className="empty">Indeks juz tidak dapat dimuatkan. <button className="btn sm" onClick={juz.reload}>Cuba lagi</button></p> : <p className="empty">Memuatkan…</p>)}
+            : juz.status === 'error' ? <p className="empty">{t('home.juzError')} <button className="btn sm" onClick={juz.reload}>{t('common.retry')}</button></p> : <p className="empty">{t('common.loading')}</p>)}
           {tab === 'playlist' && <PlaylistPanel />}
           {tab === 'bookmarks' && <BookmarkList />}
         </div>

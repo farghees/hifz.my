@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useSyncExternalStore } from 'react'
 import { useClock } from '../../hooks/usePlayer.jsx'
+import { useT } from '../../i18n/I18nContext.jsx'
 import { decodeRanges, sliceByRanges, TAJWEED_RULES, wordStarts } from '../../lib/tajweed.js'
 import { splitWordsEx } from '../../lib/text.js'
 import { wordPlayer } from '../../lib/wordPlayer.js'
@@ -9,10 +10,11 @@ import { wordPlayer } from '../../lib/wordPlayer.js'
  * letters keep joining across the span boundaries (a styled box would cut the shaping).
  */
 function Pieces({ pieces }) {
+  const t = useT()
   if (pieces.length === 1 && pieces[0].code === null) return pieces[0].text
   return pieces.map((p, i) => (p.code === null
     ? <Fragment key={i}>{p.text}</Fragment>
-    : <span key={i} className={`tj tj-${p.code}`} title={TAJWEED_RULES[p.code].label}>{p.text}</span>))
+    : <span key={i} className={`tj tj-${p.code}`} title={t(`tajweed.rule.${TAJWEED_RULES[p.code].key}.label`)}>{p.text}</span>))
 }
 
 /** word index (1-based) of the clip sounding in verse s:n, else 0. Only the ayah that owns the word re-renders when it changes. */

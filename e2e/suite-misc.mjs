@@ -78,12 +78,13 @@ export default async function run() {
   })
 
   // =============================== screenshots ===============================
-  await check('screenshots: home, playlist, surah at 375 and 1440 (navy/gold) + light variant', async () => {
+  await check('screenshots: home, playlist, surah at 375 and 1440 (navy/gold, English = the default) + light variant + Malay home/surah', async () => {
     const { readdir, unlink } = await import('node:fs/promises')
     for (const f of await readdir(SHOTS)) if (f.endsWith('.png')) await unlink(join(SHOTS, f))
     const seed = { v: 1, updatedAt: 1, items: [18, 36, 56, 67], repeat: false, shuffle: false, starterDismissed: true }
     for (const [w, h] of [[375, 812], [1440, 900]]) {
-      const { page, ctx } = await newPage({ width: w, height: h, playlist: seed })
+      // English (what a first-time visitor sees: nothing seeded)
+      const { page, ctx } = await newPage({ width: w, height: h, playlist: seed, lang: null })
       await go(page, '/')
       await page.waitForTimeout(500)
       await page.screenshot({ path: join(SHOTS, `home-${w}.png`) })
@@ -97,15 +98,24 @@ export default async function run() {
       await page.waitForTimeout(1200)
       await page.screenshot({ path: join(SHOTS, `surah-2-255-${w}.png`) })
       await ctx.close()
+      // Malay (the longest-established UI language): home and a surah page
+      const ms = await newPage({ width: w, height: h, playlist: seed, lang: 'ms' })
+      await go(ms.page, '/')
+      await ms.page.waitForTimeout(500)
+      await ms.page.screenshot({ path: join(SHOTS, `home-ms-${w}.png`) })
+      await go(ms.page, '/surah/1')
+      await ms.page.waitForTimeout(500)
+      await ms.page.screenshot({ path: join(SHOTS, `surah-1-ms-${w}.png`) })
+      await ms.ctx.close()
     }
-    const l = await newPage({ width: 375, height: 812, settings: { theme: 'light' } })
+    const l = await newPage({ width: 375, height: 812, settings: { theme: 'light' }, lang: null })
     await go(l.page, '/')
     await l.page.screenshot({ path: join(SHOTS, 'home-light-375.png') })
     await go(l.page, '/surah/1')
     await l.page.waitForTimeout(400)
     await l.page.screenshot({ path: join(SHOTS, 'surah-1-light-375.png') })
     await l.ctx.close()
-    const d = await newPage({ width: 1440, height: 900, settings: { view: 'mushaf' } })
+    const d = await newPage({ width: 1440, height: 900, settings: { view: 'mushaf' }, lang: null })
     await go(d.page, '/surah/112')
     await d.page.waitForTimeout(500)
     await d.page.screenshot({ path: join(SHOTS, 'mushaf-1440.png') })

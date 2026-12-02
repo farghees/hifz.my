@@ -1,4 +1,4 @@
-// Playlist ("Senarai Main") items. Two kinds:
+// Playlist items. Two kinds:
 //   { id: 's18',        kind: 'surah', surah: 18 }
 //   { id: 'r2:285-286', kind: 'range', surah: 2, from: 285, to: 286 }
 // The id is derived from the content (never stored authoritatively), so it is stable across
@@ -23,11 +23,12 @@ export function sanitizeItem(raw) {
   return raw.kind === 'surah' || raw.kind === undefined ? surahItem(raw.surah) : null
 }
 
-export const rangeText = (from, to) => (from === to ? `ayat ${from}` : `ayat ${from}–${to}`)
+/** "verse 255" / "verses 285–286" in the language of `t` (an i18n translator). */
+export const rangeText = (from, to, t) => (from === to ? t('range.one', { n: from }) : t('range.many', { from, to }))
 const nums = (from, to) => (from === to ? `${from}` : `${from}–${to}`)
 
-/** "Al-Baqarah" or "Al-Baqarah · ayat 285–286" (list rows, aria-labels). */
-export const itemTitle = (item, name) => (isRange(item) ? `${name} · ${rangeText(item.from, item.to)}` : name)
+/** "Al-Baqarah" or "Al-Baqarah · verses 285–286" (list rows, aria-labels). */
+export const itemTitle = (item, name, t) => (isRange(item) ? `${name} · ${rangeText(item.from, item.to, t)}` : name)
 /** "Al-Baqarah" or "Al-Baqarah 285–286" (status line, lock-screen title). */
 export const itemShort = (item, name) => (isRange(item) ? `${name} ${nums(item.from, item.to)}` : name)
 

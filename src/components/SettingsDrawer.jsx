@@ -1,22 +1,30 @@
 import { useSettings } from '../hooks/useSettings.jsx'
+import { useT } from '../i18n/I18nContext.jsx'
+import { LANGS, LANG_NAMES } from '../i18n/translate.js'
 import { pickText } from '../lib/arabicText.js'
 import { SAMPLE } from '../lib/sampleText.js'
-import Bi from './Bi.jsx'
 import Modal from './Modal.jsx'
 import ReciterSelect from './ReciterSelect.jsx'
 import TajweedLegend from './reader/TajweedLegend.jsx'
 import { Segmented, Switch } from './Toggle.jsx'
 
 export default function SettingsDrawer() {
+  const t = useT()
   const { settings, set, drawerOpen, setDrawerOpen } = useSettings()
   return (
-    <Modal open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Tetapan · Settings" variant="drawer">
+    <Modal open={drawerOpen} onClose={() => setDrawerOpen(false)} title={t('settings.title')} variant="drawer">
       <section className="set-group">
-        <h3><Bi ms="Saiz tulisan Arab" en="Arabic size" /></h3>
+        <h3>{t('settings.language')}</h3>
+        <Segmented label={t('settings.languageLabel')} value={settings.lang} onChange={(v) => set({ lang: v })}
+          options={LANGS.map((l) => ({ value: l, label: LANG_NAMES[l] }))} />
+      </section>
+
+      <section className="set-group">
+        <h3>{t('settings.arabicSize')}</h3>
         <p className="ar-sample" lang="ar" dir="rtl">{pickText(SAMPLE, settings.arabicFont)}</p>
         <div className="range-row">
           <span aria-hidden="true" className="ar-sm" lang="ar">ع</span>
-          <input type="range" min="24" max="60" step="2" value={settings.arabicSize} aria-label="Saiz tulisan Arab"
+          <input type="range" min="24" max="60" step="2" value={settings.arabicSize} aria-label={t('settings.arabicSize')}
             onChange={(e) => set({ arabicSize: Number(e.target.value) })} />
           <span aria-hidden="true" className="ar-lg" lang="ar">ع</span>
           <output>{settings.arabicSize}px</output>
@@ -24,53 +32,53 @@ export default function SettingsDrawer() {
       </section>
 
       <section className="set-group">
-        <h3><Bi ms="Fon Arab" en="Arabic font" /></h3>
-        <Segmented label="Fon Arab" value={settings.arabicFont} onChange={(v) => set({ arabicFont: v })}
+        <h3>{t('settings.arabicFont')}</h3>
+        <Segmented label={t('settings.arabicFont')} value={settings.arabicFont} onChange={(v) => set({ arabicFont: v })}
           options={[{ value: 'uthmani', label: 'Uthmani (quran.com)' }, { value: 'amiri', label: 'Amiri' }]} />
       </section>
 
       <section className="set-group">
-        <h3><Bi ms="Terjemahan" en="Translations" /></h3>
-        <Switch label="Bahasa Melayu" hint="Abdullah Muhammad Basmeih" checked={settings.showMs} onChange={(v) => set({ showMs: v })} />
-        <Switch label="English" hint="Saheeh International" checked={settings.showEn} onChange={(v) => set({ showEn: v })} />
+        <h3>{t('settings.translations')}</h3>
+        <Switch label={t('settings.malay')} hint="Abdullah Muhammad Basmeih" checked={settings.showMs} onChange={(v) => set({ showMs: v })} />
+        <Switch label={t('settings.english')} hint="Saheeh International" checked={settings.showEn} onChange={(v) => set({ showEn: v })} />
       </section>
 
       <section className="set-group">
-        <h3><Bi ms="Bantuan mengaji" en="Learning aids" /></h3>
-        <Switch label="Tajwid berwarna" hint="Colour-coded tajweed rules in the Arabic text" checked={settings.tajweed} onChange={(v) => set({ tajweed: v })} />
+        <h3>{t('settings.aids')}</h3>
+        <Switch label={t('settings.tajweed')} hint={t('settings.tajweedHint')} checked={settings.tajweed} onChange={(v) => set({ tajweed: v })} />
         {settings.tajweed && <TajweedLegend className="in-drawer" />}
-        <Switch label="Ketik perkataan untuk dengar" hint="Tap a word to hear it (quran.com word-by-word audio). In Mushaf view the ۝ mark still plays the ayah" checked={settings.wordAudio} onChange={(v) => set({ wordAudio: v })} />
+        <Switch label={t('settings.wordAudio')} hint={t('settings.wordAudioHint')} checked={settings.wordAudio} onChange={(v) => set({ wordAudio: v })} />
       </section>
 
       <section className="set-group">
-        <h3><Bi ms="Paparan" en="Reading view" /></h3>
-        <Segmented label="Mod bacaan" value={settings.view} onChange={(v) => set({ view: v })}
-          options={[{ value: 'verse', label: 'Ayat demi ayat' }, { value: 'mushaf', label: 'Mushaf' }]} />
+        <h3>{t('settings.view')}</h3>
+        <Segmented label={t('settings.viewMode')} value={settings.view} onChange={(v) => set({ view: v })}
+          options={[{ value: 'verse', label: t('settings.viewVerse') }, { value: 'mushaf', label: t('settings.viewMushaf') }]} />
       </section>
 
       <section className="set-group">
-        <h3><Bi ms="Tema" en="Theme" /></h3>
-        <Segmented label="Tema" value={settings.theme} onChange={(v) => set({ theme: v })}
-          options={[{ value: 'dark', label: 'Biru & emas' }, { value: 'light', label: 'Cerah' }, { value: 'system', label: 'Auto' }]} />
+        <h3>{t('settings.theme')}</h3>
+        <Segmented label={t('settings.theme')} value={settings.theme} onChange={(v) => set({ theme: v })}
+          options={[{ value: 'dark', label: t('settings.themeDark') }, { value: 'light', label: t('settings.themeLight') }, { value: 'system', label: t('settings.themeAuto') }]} />
       </section>
 
       <section className="set-group">
-        <h3><label htmlFor="qari-settings"><Bi ms="Qari" en="Reciter" /></label></h3>
+        <h3><label htmlFor="qari-settings">{t('settings.reciter')}</label></h3>
         <ReciterSelect id="qari-settings" />
       </section>
 
       <section className="set-group">
-        <h3><Bi ms="Main audio" en="Playback" /></h3>
-        <Switch label="Ikut ayat yang dimainkan" hint="Auto-skrol / follow along" checked={settings.follow} onChange={(v) => set({ follow: v })} />
-        <Switch label="Kekalkan skrin menyala" hint="Keep screen awake while playing or reading" checked={settings.keepAwake} onChange={(v) => set({ keepAwake: v })} />
-        <Switch label="Baca Bismillah sebelum surah" hint="Recite the Bismillah before each surah (the audio files omit it)" checked={settings.reciteBismillah} onChange={(v) => set({ reciteBismillah: v })} />
-        <Switch label="Baca Ta'awwuz sebelum petikan" hint="Recite the Ta'awwudh before a playlist excerpt that starts mid-surah" checked={settings.reciteTaawwudh} onChange={(v) => set({ reciteTaawwudh: v })} />
-        <Switch label="Terus ke surah seterusnya" hint="Auto-advance to next surah" checked={settings.autoAdvance} onChange={(v) => set({ autoAdvance: v })} />
+        <h3>{t('settings.playback')}</h3>
+        <Switch label={t('settings.follow')} hint={t('settings.followHint')} checked={settings.follow} onChange={(v) => set({ follow: v })} />
+        <Switch label={t('settings.keepAwake')} hint={t('settings.keepAwakeHint')} checked={settings.keepAwake} onChange={(v) => set({ keepAwake: v })} />
+        <Switch label={t('settings.bismillah')} hint={t('settings.bismillahHint')} checked={settings.reciteBismillah} onChange={(v) => set({ reciteBismillah: v })} />
+        <Switch label={t('settings.taawwudh')} hint={t('settings.taawwudhHint')} checked={settings.reciteTaawwudh} onChange={(v) => set({ reciteTaawwudh: v })} />
+        <Switch label={t('settings.autoAdvance')} hint={t('settings.autoAdvanceHint')} checked={settings.autoAdvance} onChange={(v) => set({ autoAdvance: v })} />
       </section>
 
       <section className="set-group">
-        <button className="btn google" disabled aria-disabled="true">Log masuk dengan Google (akan datang)</button>
-        <p className="muted small">Kemajuan anda disimpan pada peranti ini sahaja buat masa ini. · Progress is stored on this device only for now.</p>
+        <button className="btn google" disabled aria-disabled="true">{t('auth.signInSoon')}</button>
+        <p className="muted small">{t('settings.localNote')}</p>
       </section>
     </Modal>
   )

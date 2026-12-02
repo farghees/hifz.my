@@ -35,7 +35,9 @@ export const poll = async (fn, { timeout = 30000, every = 150, what = 'condition
 
 export const browser = await launch()
 export const consoleErrors = []
-export async function newPage({ width = 1280, height = 900, settings, routes, perm, playlist, wake, colorScheme } = {}) {
+// The interface now defaults to English; most suites select by the Malay labels, so every page starts with lang 'ms' seeded in
+// the settings. Pass lang: 'en' | 'id' to pick another, or lang: null to seed nothing (a first-time visitor: English).
+export async function newPage({ width = 1280, height = 900, settings, routes, perm, playlist, wake, colorScheme, lang = 'ms' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, permissions: perm, colorScheme })
   if (playlist) await ctx.addInitScript((pl) => { if (!localStorage.getItem('hifz.full.playlist.v1')) localStorage.setItem('hifz.full.playlist.v1', JSON.stringify(pl)) }, playlist)
   if (wake) await ctx.addInitScript((idle) => {
@@ -52,7 +54,7 @@ export async function newPage({ width = 1280, height = 900, settings, routes, pe
     window.__audios = []
     window.Audio = function (...a) { const el = new Orig(...a); window.__audios.push(el); return el }
     window.Audio.prototype = Orig.prototype
-  }, settings ?? null)
+  }, lang || settings ? { ...(lang ? { lang } : {}), ...settings } : null)
   const page = await ctx.newPage()
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) consoleErrors.push(m.text()) })
   page.on('pageerror', (e) => consoleErrors.push('PAGEERROR ' + e.message))

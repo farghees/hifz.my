@@ -5,6 +5,7 @@ import { useProgress, useProgressActions } from '../../hooks/useProgress.js'
 import { sliceBlocks } from '../../lib/indexes.js'
 import { useFollowScroll, useProgressiveCount, useReadTracking, useScrollToTarget } from '../../hooks/useReaderEffects.js'
 import { useSettings } from '../../hooks/useSettings.jsx'
+import { useT } from '../../i18n/I18nContext.jsx'
 import { useTajweed } from '../../hooks/useTajweed.js'
 import { useWordAudio } from '../../hooks/useWordAudio.js'
 import { hasInRanges } from '../../lib/ranges.js'
@@ -24,6 +25,7 @@ import SurahHeading, { Bismillah } from './SurahHeading.jsx'
  * kind: 'surah' | 'juz' | 'page'; target: { s, n, to } deep-link ayah (or range n..to) or null.
  */
 export default function Reader({ kind, id, ranges, target, header, pager }) {
+  const t = useT()
   const { settings } = useSettings()
   const { chapters } = useChapters()
   const { blocks, status, reload } = useBlocks(ranges, `${kind}:${id}`)
@@ -32,7 +34,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
   const { bookmark, memorise } = useProgressActions()
   const toast = useToast()
   const listRef = useRef(null)
-  const [excerpt, setExcerpt] = useState(null) // { ch, n } while the "Simpan petikan" dialog is open
+  const [excerpt, setExcerpt] = useState(null) // { ch, n } while the "Save excerpt" dialog is open
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const ready = status === 'ok' && blocks.length > 0
@@ -57,9 +59,9 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
   const playWord = useWordAudio()
   const lastTajweedStatus = useRef('off')
   useEffect(() => {
-    if (tajweed.status === 'error' && lastTajweedStatus.current !== 'error') toast('Tajwid berwarna tidak dapat dimuatkan. Semak sambungan internet anda.')
+    if (tajweed.status === 'error' && lastTajweedStatus.current !== 'error') toast(t('reader.tajweedError'))
     lastTajweedStatus.current = tajweed.status
-  }, [tajweed.status, toast])
+  }, [tajweed.status, toast, t])
 
   const byKey = useMemo(() => {
     const m = new Map()
@@ -69,7 +71,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
 
   const actions = useMemo(() => ({
     play: (s, n) => playAyah(s, n),
-    repeat: (s, n) => { repeatAyah(s, n); toast(`Mengulang ayat ${s}:${n}`) },
+    repeat: (s, n) => { repeatAyah(s, n); toast(t('reader.repeating', { s, n })) },
     bookmark: (s, n) => bookmark(s, n),
     memorise: (s, n, on) => memorise(s, n, n, on),
     excerpt: (s, n) => { const ch = chapters.find((c) => c.id === s); if (ch) setExcerpt({ ch, n }) },
@@ -79,9 +81,9 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
       if (!v || !ch) return
       const st = settingsRef.current
       const text = formatCopy({ surahName: ch.name, ayah: { surah: s, n }, arabic: v.a, ms: st.showMs ? v.m : '', en: st.showEn ? v.e : '' })
-      try { await navigator.clipboard.writeText(text); toast('Ayat disalin') } catch { toast('Tidak dapat menyalin') }
+      try { await navigator.clipboard.writeText(text); toast(t('reader.copied')) } catch { toast(t('reader.copyFailed')) }
     },
-  }), [playAyah, repeatAyah, bookmark, memorise, byKey, chapters, toast])
+  }), [playAyah, repeatAyah, bookmark, memorise, byKey, chapters, toast, t])
   const closeExcerpt = useMemo(() => () => setExcerpt(null), [])
 
   // Tap-to-hear: ONE delegated click handler for the whole list (a word span carries data-w = its 1-based index; its ayah carries
@@ -109,11 +111,11 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
       <ReaderToolbar surah={surah} />
       {settings.tajweed && <TajweedLegend />}
 
-      {status === 'loading' && <div className="skeleton" aria-busy="true" aria-label="Memuatkan"><i /><i /><i /><i /></div>}
+      {status === 'loading' && <div className="skeleton" aria-busy="true" aria-label={t('reader.loading')}><i /><i /><i /><i /></div>}
       {status === 'error' && (
         <div className="notice" role="alert">
-          <p>Data tidak dapat dimuatkan. Semak sambungan internet anda.</p>
-          <button className="btn" onClick={reload}>Cuba lagi</button>
+          <p>{t('reader.error')}</p>
+          <button className="btn" onClick={reload}>{t('common.retry')}</button>
         </div>
       )}
 
@@ -126,7 +128,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
               <section key={`${b.s}:${b.f}`} className="block">
                 {b.f === 1 && ch && kind !== 'surah' && <SurahHeading ch={ch} compact />}
                 {b.f === 1 && ch && ch.id !== 1 && ch.id !== 9 && <Bismillah active={ui.intro === 'bismillah' && ui.chapter === b.s} />}
-                {b.f > 1 && kind !== 'surah' && ch && <p className="continues">{ch.name} · sambungan dari ayat {b.f}</p>}
+                {b.f > 1 && kind !== 'surah' && ch && <p className="continues">{t('reader.continues', { name: ch.name, f: b.f })}</p>}
                 <div className="ayat">
                   {b.verses.map((v) => (
                     <Ayah key={v.n} s={b.s} v={v} actions={actions} showMs={settings.showMs} showEn={settings.showEn} arFont={settings.arabicFont} tap={settings.wordAudio} tj={tajweed.rows.get(b.s)?.[v.n - 1]}

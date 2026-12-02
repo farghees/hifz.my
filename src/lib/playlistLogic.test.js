@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rangeItem, surahItem } from './playlistItems.js'
+import { makeT } from '../i18n/translate.js'
 import { buildOrder, decideAfterEnded, formatDuration, itemContaining, positionIn, shuffleOrder, stepOrder, STARTER, totalDuration } from './playlistLogic.js'
 
 // deterministic rng (mulberry32)
@@ -85,8 +86,9 @@ describe('position + duration helpers', () => {
     const items = [surahItem(1), rangeItem(2, 285, 286)]
     expect(totalDuration(items, { s1: 60000, 'r2:285-286': 120000 })).toBe(180000)
     expect(totalDuration(items, { s1: 60000 })).toBeNull()
-    expect(formatDuration(3_900_000)).toBe('1j 05m')
-    expect(formatDuration(540_000)).toBe('9m')
+    expect(formatDuration(3_900_000, makeT('ms'))).toBe('1j 05m')
+    expect(formatDuration(3_900_000, makeT('en'))).toBe('1h 05m')
+    expect(formatDuration(540_000, makeT('ms'))).toBe('9m')
   })
 })
 

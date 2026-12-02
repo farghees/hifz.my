@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '../components/Toast.jsx'
+import { useT } from '../i18n/I18nContext.jsx'
 import { api } from '../lib/authApi.js'
 import { combineStatus, createProgressSync } from '../lib/syncProgress.js'
 import { createPlaylistSync } from '../lib/syncPlaylist.js'
@@ -13,6 +14,7 @@ const Ctx = createContext({ googleClientId: null, user: null, syncStatus: 'idle'
 
 export function AuthProvider({ children }) {
   const toast = useToast()
+  const t = useT()
   const [googleClientId, setClientId] = useState(null)
   const [user, setUser] = useState(null)
   const [syncStatus, setSyncStatus] = useState('idle') // idle | syncing | synced | error
@@ -69,9 +71,9 @@ export function AuthProvider({ children }) {
       setUser(await api.login(credential))
       beginSync()
     } catch {
-      toast('Log masuk tidak berjaya. Sila cuba lagi.')
+      toast(t('auth.signInFailed'))
     }
-  }, [beginSync, toast])
+  }, [beginSync, toast, t])
 
   const signOut = useCallback(async () => {
     await Promise.all(syncsRef.current.map((s) => s.flush().catch(() => {}))) // best effort: hand over what is pending first
@@ -79,8 +81,8 @@ export function AuthProvider({ children }) {
     await api.logout().catch(() => {})
     setUser(null)
     setSyncStatus('idle')
-    toast('Anda telah log keluar. Kemajuan pada peranti ini dikekalkan.')
-  }, [stopSyncs, toast])
+    toast(t('auth.signedOut'))
+  }, [stopSyncs, toast, t])
 
   const value = useMemo(() => ({ googleClientId, user, syncStatus, signIn, signOut }), [googleClientId, user, syncStatus, signIn, signOut])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

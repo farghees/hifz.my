@@ -1,4 +1,4 @@
-// Colour-coded tajweed (tajwid berwarna).
+// Colour-coded tajweed.
 //
 // Source: quran.com `text_uthmani_tajweed`, e.g.  بِسْمِ <tajweed class=ham_wasl>ٱ</tajweed>للَّهِ ... <span class=end>١</span>
 // That string is HTML and is NEVER put into the page. scripts/fetch-tajweed.mjs parses it with parseTajweed() below into
@@ -9,26 +9,27 @@
 /**
  * The rules, in the order their numeric codes are baked into public/data/tajweed/*.json.
  * APPEND ONLY: re-ordering or removing an entry would silently recolour every verse (a unit test pins the order).
- * `key` is quran.com's class name (sic: "qalaqah", "ikhafa"). `group` only drives the legend layout.
+ * `key` is quran.com's class name (sic: "qalaqah", "ikhafa"). `group` only drives the legend layout. The rule's name and hint
+ * are translated: src/i18n/*.js keys `tajweed.rule.<key>.label` / `.hint`.
  */
 export const TAJWEED_RULES = [
-  { key: 'ham_wasl', label: 'Hamzah wasl', hint: 'Alif sambungan: tidak disebut jika bersambung dengan perkataan sebelumnya', group: 'silent' },
-  { key: 'laam_shamsiyah', label: 'Lam syamsiah', hint: 'Lam ta’rif yang tidak dibaca; huruf selepasnya digandakan', group: 'silent' },
-  { key: 'slnt', label: 'Huruf tidak dibaca', hint: 'Ditulis tetapi tidak disebut', group: 'silent' },
-  { key: 'madda_normal', label: 'Mad asli', hint: 'Mad thabi’i: panjang 2 harakat', group: 'mad' },
-  { key: 'madda_permissible', label: 'Mad jaiz', hint: 'Mad jaiz munfasil / ’arid: 2, 4 atau 6 harakat', group: 'mad' },
-  { key: 'madda_obligatory', label: 'Mad wajib muttasil', hint: 'Mad bertemu hamzah dalam satu perkataan: 4–5 harakat', group: 'mad' },
-  { key: 'madda_necessary', label: 'Mad lazim', hint: 'Mad bertemu huruf bersabdu atau sukun asli: 6 harakat', group: 'mad' },
-  { key: 'qalaqah', label: 'Qalqalah', hint: 'Bunyi memantul pada ق ط ب ج د yang sukun', group: 'other' },
-  { key: 'ikhafa', label: 'Ikhfa’', hint: 'Nun sakinah / tanwin disamarkan dengan dengung', group: 'nun' },
-  { key: 'ikhafa_shafawi', label: 'Ikhfa’ syafawi', hint: 'Mim sakinah bertemu ba, disamarkan dengan dengung', group: 'mim' },
-  { key: 'idgham_ghunnah', label: 'Idgham bighunnah', hint: 'Nun sakinah / tanwin dimasukkan ke ي ن م و dengan dengung', group: 'nun' },
-  { key: 'idgham_wo_ghunnah', label: 'Idgham bilaghunnah', hint: 'Nun sakinah / tanwin dimasukkan ke ل ر tanpa dengung', group: 'nun' },
-  { key: 'idgham_shafawi', label: 'Idgham syafawi', hint: 'Mim sakinah bertemu mim, dimasukkan dengan dengung', group: 'mim' },
-  { key: 'idgham_mutajanisayn', label: 'Idgham mutajanisain', hint: 'Dua huruf sama makhraj, berlainan sifat, bertemu', group: 'other' },
-  { key: 'idgham_mutaqaribayn', label: 'Idgham mutaqaribain', hint: 'Dua huruf hampir sama makhraj / sifat bertemu', group: 'other' },
-  { key: 'iqlab', label: 'Iqlab', hint: 'Nun sakinah / tanwin bertemu ba ditukar menjadi mim dengan dengung', group: 'nun' },
-  { key: 'ghunnah', label: 'Ghunnah', hint: 'Dengung pada nun / mim bersabdu: 2 harakat', group: 'other' },
+  { key: 'ham_wasl', group: 'silent' },
+  { key: 'laam_shamsiyah', group: 'silent' },
+  { key: 'slnt', group: 'silent' },
+  { key: 'madda_normal', group: 'mad' },
+  { key: 'madda_permissible', group: 'mad' },
+  { key: 'madda_obligatory', group: 'mad' },
+  { key: 'madda_necessary', group: 'mad' },
+  { key: 'qalaqah', group: 'other' },
+  { key: 'ikhafa', group: 'nun' },
+  { key: 'ikhafa_shafawi', group: 'mim' },
+  { key: 'idgham_ghunnah', group: 'nun' },
+  { key: 'idgham_wo_ghunnah', group: 'nun' },
+  { key: 'idgham_shafawi', group: 'mim' },
+  { key: 'idgham_mutajanisayn', group: 'other' },
+  { key: 'idgham_mutaqaribayn', group: 'other' },
+  { key: 'iqlab', group: 'nun' },
+  { key: 'ghunnah', group: 'other' },
 ]
 
 export const TAJWEED_KEYS = TAJWEED_RULES.map((r) => r.key)
