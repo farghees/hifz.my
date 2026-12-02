@@ -1,6 +1,6 @@
 // Intro clips before the chapter audio: the reciter's Bismillah before a surah (QDC chapter files omit it) and the
 // Ta'awwudh (everyayah.com audhubillah.mp3) before a playlist excerpt that starts after ayah 1.
-import { QDC, assert, check, expectUrl, go, newPage, poll } from './helpers.mjs'
+import { QDC, assert, bismillahSrc, check, clipManifest, clipUrl, expectUrl, go, newPage, poll, reciterList } from './helpers.mjs'
 
 const SHURAIM = 10
 const DUSSARY = 97 // his chapter files already open with the Bismillah
@@ -12,29 +12,66 @@ const els = (page) => page.evaluate(() => {
   const s = (e) => e && { src: e.src, t: e.currentTime, paused: e.paused }
   return { main: s(m), pre: s(p), lit: document.querySelectorAll('.bismillah.on').length, active: document.querySelector('.ayah.active, .mv.active')?.dataset.n ?? null, title: document.querySelector('.player-title')?.textContent ?? '' }
 })
+const reciterIds = () => reciterList.map((r) => r.id)
 const play = (page, n = 1) => page.getByRole('button', { name: `Main dari ayat ${n}`, exact: true }).first().click()
 
 export default async function run() {
-  await check('Bismillah: a surah from ayah 1 first recites the reciter\'s own Bismillah (chapter-1 file), header lit, no ayah lit, then the surah continues', async () => {
+  await check('Bismillah: a surah from ayah 1 first recites the reciter\'s own SELF-HOSTED pre-trimmed clip to its end (no stop timer), header lit, no ayah lit, then the surah continues; the chapter-1 file (1:2) is never loaded', async () => {
     const { page, ctx } = await newPage({ settings: { reciterId: SHURAIM } })
     await go(page, '/surah/67')
     await play(page)
-    const exp1 = await expectUrl(SHURAIM, 1)
+    const clip = clipUrl(SHURAIM)
+    assert(clip, 'the build under test has no Bismillah clip for Shuraim: run `npm run build-bismillah` before building')
+    const ch1 = await expectUrl(SHURAIM, 1)
     const exp67 = await expectUrl(SHURAIM, 67)
-    const during = await poll(async () => { const s = await els(page); return s.pre?.src === exp1 && !s.pre.paused && s.pre.t > 0.4 ? s : null }, { timeout: 20000, what: 'Bismillah clip to play' })
+    const during = await poll(async () => { const s = await els(page); return s.pre?.src === clip && !s.pre.paused && s.pre.t > 0.4 ? s : null }, { timeout: 20000, what: 'self-hosted Bismillah clip to play' })
+    assert(new URL(during.pre.src).origin === new URL(page.url()).origin, 'the clip is served by our own origin')
     assert(during.main.paused && during.main.t === 0, 'chapter audio waits (paused at 0) while the Bismillah plays')
     assert(during.lit === 1 && during.active === null, `header Bismillah lit (${during.lit}), no ayah lit (${during.active})`)
     assert(during.title === 'Al-Mulk', 'player/lock-screen title still names the surah only: ' + during.title)
     const after = await poll(async () => { const s = await els(page); return !s.main.paused && s.main.t > 0.3 ? s : null }, { timeout: 15000, what: 'hand-over to the chapter audio' })
     assert(after.main.src === exp67, 'chapter audio is the surah file')
-    // 1:2 opens at 2751 ms and its attack ("Al-hamdu") is audible within ~20 ms of that: the clip element must be stopped
-    // BEFORE it (the old end-of-clip at 2751 ms + the 25 ms stop timer played 2-22 ms of it)
+    // played to its own end: the element ended by itself ('ended' hands over), not cut short by a timer
+    const end = await page.evaluate(() => { const e = window.__audios[1]; return { ended: e.ended, t: e.currentTime, d: e.duration } })
+    assert(end.ended || end.t >= end.d - 0.03, `the clip played to its end (t ${end.t}, duration ${end.d})`)
+    // "1:2 never sounds": the clip file was cut from before 1:2 opens, and no element was ever pointed at the chapter-1 file
     const v2from = (await (await fetch(`${QDC}/reciters/${SHURAIM}/audio_files?chapter=1&segments=true`)).json()).audio_files[0].verse_timings.find((t) => t.verse_key === '1:2').timestamp_from
-    assert(after.pre.paused && after.pre.t * 1000 < v2from, `clip stopped before 1:2 opens (${after.pre.t}s vs ${v2from} ms), never into the next ayah`)
+    assert(clipManifest[SHURAIM].source.to <= v2from - 100, `clip window ends (${clipManifest[SHURAIM].source.to} ms) well before 1:2 opens (${v2from} ms)`)
+    assert(end.d * 1000 <= clipManifest[SHURAIM].durationMs + 60, `the file is no longer than its window (${end.d * 1000} ms)`)
+    assert(!(await page.evaluate((u) => window.__audios.some((a) => a.src === u), ch1)), 'no <audio> element ever loaded the chapter-1 file (where 1:2 lives)')
     assert(after.lit === 0 && after.active === '1' && /67:1/.test(after.title), `ayah 1 now lit (${after.active}), title ${after.title}`)
     await ctx.close()
-    return `clip ended at ${after.pre.t.toFixed(2)}s`
+    return `clip ${(end.d).toFixed(2)}s played to its end`
   })
+
+  await check('Bismillah: every offered reciter except Dussary has a self-hosted clip, served as audio/mpeg from our own origin', async () => {
+    const ids = reciterIds()
+    const missing = ids.filter((id) => id !== DUSSARY && !clipUrl(id))
+    assert(!missing.length, `no clip for reciters ${missing} (run \`npm run build-bismillah\`)`)
+    assert(!clipUrl(DUSSARY), 'Dussary (97) has none: his files already open with the Bismillah')
+    for (const id of ids.filter((i) => i !== DUSSARY)) {
+      const r = await fetch(clipUrl(id))
+      assert(r.ok && /^audio\/mpeg/.test(r.headers.get('content-type') ?? ''), `${id}: ${r.status} ${r.headers.get('content-type')}`)
+      assert((await r.arrayBuffer()).byteLength > 10_000, `${id}: clip is not empty`)
+    }
+    return `${ids.length - 1} clips`
+  })
+
+  for (const [name, routes] of [['the clip file fails to load', [[`**/audio/bismillah/${SHURAIM}.mp3`, (r) => r.abort()]]], ['the manifest is missing', [['**/audio/bismillah/manifest.json', (r) => r.fulfill({ status: 404, body: 'no' })]]]]) {
+    await check(`Bismillah: when ${name}, the timed cut from the reciter's chapter-1 file plays instead (fallback), stopping before 1:2`, async () => {
+      const { page, ctx } = await newPage({ settings: { reciterId: SHURAIM }, routes })
+      await go(page, '/surah/67')
+      await play(page)
+      const ch1 = await expectUrl(SHURAIM, 1)
+      const during = await poll(async () => { const s = await els(page); return s.pre?.src === ch1 && !s.pre.paused && s.pre.t > 0.4 ? s : null }, { timeout: 25000, what: 'timed Bismillah cut to play' })
+      assert(during.lit === 1 && during.active === null, 'header Bismillah lit, no ayah lit')
+      const after = await poll(async () => { const s = await els(page); return !s.main.paused && s.main.t > 0.3 ? s : null }, { timeout: 15000, what: 'hand-over to the chapter audio' })
+      const v2from = (await (await fetch(`${QDC}/reciters/${SHURAIM}/audio_files?chapter=1&segments=true`)).json()).audio_files[0].verse_timings.find((t) => t.verse_key === '1:2').timestamp_from
+      assert(after.pre.paused && after.pre.t * 1000 < v2from, `fallback clip stopped before 1:2 opens (${after.pre.t}s vs ${v2from} ms)`)
+      assert(after.active === '1', 'ayah 1 lit after the hand-over')
+      await ctx.close()
+    })
+  }
 
   await check('Bismillah: not before surah 1, surah 9, a mid-surah ayah, with the setting off, or for a reciter whose files already open with it (Dussary)', async () => {
     const cases = [
@@ -65,7 +102,7 @@ export default async function run() {
   })
 
   await check('Bismillah: playlist whole-surah item and a range from ayah 1 recite it; a range from ayah 2 gets the Ta\'awwudh instead, never the Bismillah', async () => {
-    const ch1 = await expectUrl(SHURAIM, 1)
+    const ch1 = await bismillahSrc(SHURAIM) // the self-hosted clip (or the chapter-1 file where the build has none)
     for (const [name, item, want] of [['whole surah', { id: 's112', kind: 'surah', surah: 112 }, 'bismillah'], ['range 112:1-2', R(112, 1, 2), 'bismillah'], ['range 112:2-3', R(112, 2, 3), 'taawwudh']]) {
       const { page, ctx } = await newPage({ settings: { reciterId: SHURAIM }, playlist: RANGE_PLAYLIST([item]) })
       await go(page, '/playlist')

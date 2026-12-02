@@ -52,12 +52,21 @@ export const wantsBismillah = ({ enabled, chapter, ayah, play = true }) =>
 
 /**
  * The full decision once the reciter's chapter-1 timings and the surah's timings are known.
- * -> { play: true, clip } | { play: false, reason }
+ * `staticClip` ({ url, from, to } from lib/bismillahClips.js: a self-hosted pre-trimmed mp3 whose source window was
+ * from..to of the chapter-1 file) wins over the timed cut: the whole file is played and ends by itself, so there is no
+ * stop time and the chapter-1 timings are not needed. The surah-file check uses the same source window either way.
+ * -> { play: true, source: 'static', url, clip: { from: 0, to: Infinity } }   the player plays `url` to its end
+ *  | { play: true, source: 'timed', clip: { from, to } }                      the player plays the chapter-1 file from..to
+ *  | { play: false, reason }
  */
-export function decideBismillah({ want, ch1Timings, surahTimings }) {
+export function decideBismillah({ want, ch1Timings, surahTimings, staticClip }) {
   if (!want) return { play: false, reason: 'not-wanted' }
+  if (staticClip) {
+    if (fileHasBismillah(staticClip, surahTimings)) return { play: false, reason: 'in-file' }
+    return { play: true, source: 'static', url: staticClip.url, clip: { from: 0, to: Infinity } }
+  }
   const clip = bismillahClip(ch1Timings)
   if (!clip) return { play: false, reason: 'no-clip' }
   if (fileHasBismillah(clip, surahTimings)) return { play: false, reason: 'in-file' }
-  return { play: true, clip }
+  return { play: true, source: 'timed', clip }
 }

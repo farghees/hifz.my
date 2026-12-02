@@ -8,7 +8,8 @@
 //  - Playlist mode plays ITEMS (a whole surah, or an excerpt = ayat from..to of one surah). The current
 //    item lives in a ref (engine handlers read it) mirrored into state (UI). An excerpt ends via the
 //    pure stepSync 'rangeEnd' effect and hands over to the next item (lib/playlistLogic.js).
-//  - An "intro" (the reciter's Bismillah before a surah, lib/bismillah.js) plays on a SECOND <audio> element while the
+//  - An "intro" (the reciter's Bismillah before a surah: a self-hosted pre-trimmed clip, lib/bismillahClips.js, else a timed cut
+//    of their chapter-1 file, lib/bismillah.js) plays on a SECOND <audio> element while the
 //    chapter file loads and seeks to ayah 1 on the first, then the chapter file takes over (one play() call, no gap).
 //    While it runs ui.intro is set, ui.ayah is null (no ayah highlighted) and the chapter is the surah's.
 //    The same mechanism plays the Ta'awwudh before a playlist excerpt that starts after ayah 1 (lib/intro.js).
@@ -16,6 +17,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { fetchTrack } from '../lib/api.js'
 import { artwork } from '../lib/artwork.js'
 import { bismillahSource, decideBismillah } from '../lib/bismillah.js'
+import { createManifestLoader, staticClipFor } from '../lib/bismillahClips.js'
 import { planIntro, taawwudhClip } from '../lib/intro.js'
 import { useT } from '../i18n/I18nContext.jsx'
 import { isRange, itemShort } from '../lib/playlistItems.js'
@@ -33,6 +35,8 @@ import { setLastRead } from '../progress.js'
 
 const playlistStoreGet = () => playlistStore.get()
 
+const BASE = import.meta.env.BASE_URL
+const bismillahClips = createManifestLoader(undefined, BASE) // self-hosted pre-trimmed Bismillah clips (lib/bismillahClips.js)
 const TICK_MS = 50
 const PUBLISH_EVERY_S = 0.25
 const RESTART_AFTER_MS = 2500 // "previous" restarts the ayah if it has been playing longer than this
@@ -137,6 +141,8 @@ export function PlayerProvider({ children, onAutoAdvance }) {
 
   const watchIntro = useCallback(() => {
     clearInterval(introTimer.current)
+    introTimer.current = null
+    if (!Number.isFinite(introRef.current.stop)) return // a whole file (self-hosted Bismillah, Ta'awwudh) ends by itself ('ended' hands over): no stop timer
     introTimer.current = setInterval(() => {
       const it = introRef.current
       if (it.active && pre.currentTime * 1000 >= it.stop) handOverRef.current()
@@ -201,9 +207,11 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     setUi((u) => ({ ...u, chapter, ayah: kind ? null : ayah, loading: true, error: null, intro: null })) // no ayah lit while an intro is due
     let tr
     let ch1 = null
+    let manifest = {}
     try {
-      // the reciter's chapter-1 timings (their Bismillah) load in parallel; a failure there only means no Bismillah
-      ;[tr, ch1] = await Promise.all([fetchTrack(rid, chapter), kind === 'bismillah' ? fetchTrack(bismillahSource(rid), 1).catch(() => null) : null])
+      // the reciter's chapter-1 timings (their timed Bismillah cut, also the fallback) and the self-hosted clips' manifest
+      // load in parallel; a failure of either only means that source of the Bismillah is missing (the manifest never rejects)
+      ;[tr, ch1, manifest] = await Promise.all([fetchTrack(rid, chapter), kind === 'bismillah' ? fetchTrack(bismillahSource(rid), 1).catch(() => null) : null, kind === 'bismillah' ? bismillahClips.load() : {}])
     } catch {
       if (my === reqId.current) setUi((u) => ({ ...u, loading: false, playing: false, error: 'audio' }))
       return
@@ -211,12 +219,24 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     if (my !== reqId.current) return
     trackRef.current = tr
     sync.current = freshSync()
-    // what to play first: the reciter's Bismillah (cut from their chapter-1 file) or a whole Ta'awwudh clip
+    // what to play first: the reciter's self-hosted Bismillah clip, else their Bismillah cut from the chapter-1 file, or a whole Ta'awwudh clip
     let decision = { play: false }
     let introUrl = null
-    if (kind === 'bismillah') { decision = decideBismillah({ want: true, ch1Timings: ch1?.timings ?? [], surahTimings: tr.timings }); introUrl = ch1?.url }
-    else if (kind === 'taawwudh') { decision = { play: true, clip: { from: 0, to: Infinity } }; introUrl = taawwudhClip(rid).url }
-    const introReady = decision.play ? prepareIntro(introUrl, decision.clip) : Promise.resolve(false) // loads while the chapter file does
+    if (kind === 'bismillah') {
+      decision = decideBismillah({ want: true, ch1Timings: ch1?.timings ?? [], surahTimings: tr.timings, staticClip: staticClipFor(manifest, rid, BASE) })
+      introUrl = decision.url ?? ch1?.url
+    } else if (kind === 'taawwudh') { decision = { play: true, clip: { from: 0, to: Infinity } }; introUrl = taawwudhClip(rid).url }
+    let introReady = decision.play ? prepareIntro(introUrl, decision.clip) : Promise.resolve(false) // loads while the chapter file does
+    if (decision.source === 'static') {
+      // the self-hosted clip would not load (file missing from this deploy, network): the timed cut from the chapter-1 file instead
+      introReady = introReady.then((ok) => {
+        if (ok) return true
+        const timed = decideBismillah({ want: true, ch1Timings: ch1?.timings ?? [], surahTimings: tr.timings })
+        if (!timed.play || !ch1?.url) return false
+        decision = timed
+        return prepareIntro(ch1.url, timed.clip)
+      })
+    }
     const idx = Math.max(0, indexOfAyah(tr.timings, ayah))
     // the first ayah starts at 0 so the bismillah / ta'awwuz that precedes it in the file is heard
     const startMs = tr.timings.length && idx > 0 ? tr.timings[idx].from : 0
@@ -434,7 +454,7 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     const nx = plMode ? stepOrder(order, curItem?.id, 1, playlist.repeat)?.surah ?? null : settings.autoAdvance && ui.chapter < 114 ? ui.chapter + 1 : null
     if (nx != null) fetchTrack(settings.reciterId, nx).catch(() => {})
     // ...and the reciter's chapter-1 timings (their Bismillah), so a surah can open with it without a round trip
-    if (settings.reciteBismillah) fetchTrack(bismillahSource(settings.reciterId), 1).catch(() => {})
+    if (settings.reciteBismillah) { bismillahClips.load(); fetchTrack(bismillahSource(settings.reciterId), 1).catch(() => {}) } // (the timings are the fallback if the clip does not load)
   }, [ui.chapter, plMode, curItem, order, playlist.repeat, settings.autoAdvance, settings.reciterId, settings.reciteBismillah])
 
   // preload the Ta'awwudh clip while the current item plays, when the NEXT item is an excerpt that starts after ayah 1

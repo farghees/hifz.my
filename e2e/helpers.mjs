@@ -70,6 +70,17 @@ export const go = async (page, path) => { await page.goto(BASE + path, { waitUnt
 
 // ---------- expected audio URLs straight from the API (not from the app) ----------
 export const expectUrl = async (rid, ch) => (await (await fetch(`${QDC}/reciters/${rid}/audio_files?chapter=${ch}&segments=true`)).json()).audio_files[0].audio_url
+// ---------- self-hosted Bismillah clips (public/audio/bismillah: `npm run build-bismillah`; the mp3s are gitignored) ----------
+export const CLIP_DIR = `${BASE}/audio/bismillah`
+/** { reciterId: { file, durationMs, source: { reciterId, from, to } } } as served by the build under test ({} when none). */
+export const clipManifest = await (async () => {
+  try { const r = await fetch(`${CLIP_DIR}/manifest.json`); return r.ok ? (await r.json()).clips ?? {} : {} } catch { return {} }
+})()
+/** URL of the self-hosted Bismillah clip of a reciter, or null when the manifest does not list one. */
+export const clipUrl = (rid) => (clipManifest[rid] ? `${CLIP_DIR}/${clipManifest[rid].file}` : null)
+/** What the player is expected to load for the Bismillah: the self-hosted clip when there is one, else the chapter-1 file. */
+export const bismillahSrc = async (rid) => clipUrl(rid) ?? expectUrl(rid, 1)
+
 export const reciterList = (await (await fetch(`${QDC}/reciters?locale=en`)).json()).reciters
 
 

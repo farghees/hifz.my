@@ -15,8 +15,17 @@ Full Al-Quran reader (React 19 + Vite 7, plain CSS tokens). Navy + gold by defau
 | `npm run verify-word-audio` | checks the word-by-word clip number of ALL 77,429 words against quran.com's `audio_url` (`-- --probe` also HEADs the one clip quran.com leaves null, `-- --fixture` rewrites the unit-test fixture) |
 | `npm run gen-sample-text` | regenerates `src/lib/sampleText.js` (Bismillah + settings sample, copied from the data) |
 | `npm run fetch-fonts` | re-download Google Fonts woff2 into `src/assets/fonts/` (self-hosted) |
+| `npm run build-bismillah` | regenerates the self-hosted Bismillah clips `public/audio/bismillah/<reciterId>.mp3` + `manifest.json` (ffmpeg + network; the mp3s are gitignored, see AUDIO.md and Deploy) |
 | `npm run preview` | serve `dist/` under `/` on :4179 (SPA fallback) |
 | `npm run e2e` | Playwright end-to-end run against the preview (real network, muted audio) |
+
+## Deploy (static build)
+The build must contain the Bismillah clips, and they are **gitignored** (QDC recitation audio, not for the public repo; only `public/audio/bismillah/manifest.json` is committed). Vite copies `public/` into `dist/`, so a build made from a clean checkout or a git worktree has a manifest but no mp3s, and the player then quietly falls back to the timed cut. Deploy procedure used on hifz.my:
+1. `git worktree add --detach <wt> <commit>` and `ln -s <repo>/node_modules <wt>/node_modules` (the working tree stays out of the build).
+2. **Put the clips into the worktree**: `cp <repo>/public/audio/bismillah/*.mp3 <wt>/public/audio/bismillah/` (or `cd <wt> && npm run build-bismillah` to regenerate them, which also rewrites the manifest: it should come out identical).
+3. In `<wt>`: `npx vitest run`, `npm run build`, then check `ls dist/audio/bismillah/*.mp3 | wc -l` (13 today).
+4. `sudo rsync -a --delete <wt>/dist/ /srv/hifz.root/`; `systemctl --user restart hifz-api` only if `server/` changed.
+5. Verify: `curl -sI https://hifz.my/audio/bismillah/10.mp3` is `200` + `audio/mpeg`, and play a surah from verse 1 in a browser (e2e: `E2E_BASE=https://hifz.my E2E_ONLY=Bismillah npm run e2e`); then `git push origin HEAD:master` and remove the worktree.
 
 ## Base path (one variable)
 `HIFZ_BASE` (default `/`) feeds Vite's `base`; the router basename comes from `import.meta.env.BASE_URL`.

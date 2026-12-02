@@ -16,7 +16,8 @@
     "verify-word-audio": "node scripts/verify-word-audio.mjs",
     "fetch-tajweed": "node scripts/fetch-tajweed.mjs",
     "gen-sample-text": "node scripts/gen-sample-text.mjs",
-    "probe-bismillah": "node scripts/probe-bismillah.mjs"
+    "probe-bismillah": "node scripts/probe-bismillah.mjs",
+    "build-bismillah": "node scripts/build-bismillah-clips.mjs"
   },
   "dependencies": {
     "jose": "^6.2.19",

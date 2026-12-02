@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "clips": {
+    "1": {
+      "file": "1.mp3",
+      "durationMs": 6322,
+      "source": {
+        "reciterId": 1,
+        "from": 0,
+        "to": 6270
+      }
+    },
+    "2": {
+      "file": "2.mp3",
+      "durationMs": 4415,
+      "source": {
+        "reciterId": 2,
+        "from": 0,
+        "to": 4370
+      }
+    },
+    "3": {
+      "file": "3.mp3",
+      "durationMs": 2952,
+      "source": {
+        "reciterId": 3,
+        "from": 0,
+        "to": 2925
+      }
+    },
+    "4": {
+      "file": "4.mp3",
+      "durationMs": 5825,
+      "source": {
+        "reciterId": 4,
+        "from": 0,
+        "to": 5790
+      }
+    },
+    "5": {
+      "file": "5.mp3",
+      "durationMs": 4075,
+      "source": {
+        "reciterId": 5,
+        "from": 7,
+        "to": 4032
+      }
+    },
+    "6": {
+      "file": "6.mp3",
+      "durationMs": 5068,
+      "source": {
+        "reciterId": 6,
+        "from": 0,
+        "to": 5010
+      }
+    },
+    "7": {
+      "file": "7.mp3",
+      "durationMs": 6008,
+      "source": {
+        "reciterId": 7,
+        "from": 0,
+        "to": 5970
+      }
+    },
+    "9": {
+      "file": "9.mp3",
+      "durationMs": 4180,
+      "source": {
+        "reciterId": 9,
+        "from": 0,
+        "to": 4145
+      }
+    },
+    "10": {
+      "file": "10.mp3",
+      "durationMs": 2664,
+      "source": {
+        "reciterId": 10,
+        "from": 0,
+        "to": 2631
+      }
+    },
+    "12": {
+      "file": "12.mp3",
+      "durationMs": 4336,
+      "source": {
+        "reciterId": 12,
+        "from": 0,
+        "to": 4285
+      }
+    },
+    "161": {
+      "file": "161.mp3",
+      "durationMs": 5590,
+      "source": {
+        "reciterId": 161,
+        "from": 0,
+        "to": 5535
+      }
+    },
+    "168": {
+      "file": "168.mp3",
+      "durationMs": 7993,
+      "source": {
+        "reciterId": 168,
+        "from": 0,
+        "to": 7962
+      }
+    },
+    "173": {
+      "file": "173.mp3",
+      "durationMs": 6008,
+      "source": {
+        "reciterId": 7,
+        "from": 0,
+        "to": 5970
+      }
+    }
+  }
+}
