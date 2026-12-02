@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 import { emptyProgress, mergeProgress, sanitizeProgress } from '../src/progress.js'
+import { emptyPlaylist, mergePlaylists, sanitizePlaylist } from '../src/playlist.js'
 import { createRateLimiter } from './ratelimit.js'
 
 export const COOKIE_NAME = 'hifz_sid'
@@ -10,7 +11,9 @@ export const SESSION_MS = 30 * 24 * 60 * 60 * 1000
 export const MAX_BODY_BYTES = 256 * 1024
 export const MAX_SESSIONS_PER_USER = 10
 export const PROGRESS_PUT_LIMIT_PER_MIN = 60
+export const PLAYLIST_PUT_LIMIT_PER_MIN = 60
 export const LOGIN_LIMIT_PER_MIN = 20
+export const PLAYLIST_MAX_CLOCK_SKEW_MS = 24 * 60 * 60 * 1000 // a client clock further ahead than this is clamped (last-writer-wins must not be pinnable)
 
 const STATE_CHANGING = new Set(['POST', 'PUT', 'DELETE', 'PATCH'])
 const sha256 = (s) => createHash('sha256').update(s).digest('hex')
@@ -65,6 +68,7 @@ async function readJson(req) {
 export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
   const loginAllowed = createRateLimiter({ limit: LOGIN_LIMIT_PER_MIN, windowMs: 60_000, now })
   const putAllowed = createRateLimiter({ limit: PROGRESS_PUT_LIMIT_PER_MIN, windowMs: 60_000, now }) // keyed by session
+  const playlistPutAllowed = createRateLimiter({ limit: PLAYLIST_PUT_LIMIT_PER_MIN, windowMs: 60_000, now }) // own budget, also keyed by session
 
   const send = (res, status, body, headers = {}) => {
     const json = JSON.stringify(body)
@@ -153,6 +157,24 @@ export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
       const stored = db.getProgressJson(user.sub)
       const merged = mergeProgress(stored ? JSON.parse(stored) : emptyProgress(), incoming)
       db.putProgressJson(user.sub, JSON.stringify(merged), now()) // bounded by sanitizeProgress (<= 2000 bookmarks, 114 surahs)
+      send(res, 200, merged)
+    },
+
+    'GET /api/playlist': (req, res) => {
+      const { user } = requireSession(req)
+      const json = db.getPlaylistJson(user.sub)
+      send(res, 200, json ? sanitizePlaylist(JSON.parse(json)) : emptyPlaylist())
+    },
+
+    // Last-writer-wins on the whole document (see mergePlaylists); the answer is the winner so the caller can adopt it.
+    'PUT /api/playlist': async (req, res) => {
+      const { user, tokenHash } = requireSession(req)
+      if (!playlistPutAllowed(tokenHash)) throw new HttpError(429, 'too many updates')
+      const incoming = sanitizePlaylist(await readJson(req)) // <= MAX_PLAYLIST_ITEMS valid, de-duplicated items
+      incoming.updatedAt = Math.min(incoming.updatedAt, now() + PLAYLIST_MAX_CLOCK_SKEW_MS)
+      const stored = db.getPlaylistJson(user.sub)
+      const merged = mergePlaylists(stored ? JSON.parse(stored) : emptyPlaylist(), incoming)
+      db.putPlaylistJson(user.sub, JSON.stringify(merged), now()) // bounded: MAX_PLAYLIST_ITEMS small items
       send(res, 200, merged)
     },
   }

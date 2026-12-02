@@ -40,6 +40,12 @@ async function startOrigin({ clientId }) {
 const gisStub = [['https://accounts.google.com/gsi/client', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_GIS })]]
 const localProgress = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('hifz.full.progress.v1') || 'null'))
 const seedLocal = (page, doc) => page.addInitScript((d) => { if (!localStorage.getItem('hifz.full.progress.v1')) localStorage.setItem('hifz.full.progress.v1', JSON.stringify(d)) }, doc)
+const PLAYLIST_KEY = 'hifz.full.playlist.v1'
+const localPlaylist = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), PLAYLIST_KEY)
+const seedPlaylist = (page, doc) => page.addInitScript(([k, d]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(d)) }, [PLAYLIST_KEY, doc])
+const plDoc = (updatedAt, ...surahs) => ({ v: 2, updatedAt, items: surahs.map((n) => ({ id: `s${n}`, kind: 'surah', surah: n })), repeat: false, shuffle: false, starterDismissed: true })
+const serverPlaylist = (origin, cookie) => fetch(origin + '/api/playlist', { headers: { Cookie: cookie } }).then((r) => r.json())
+const idsOf = (doc) => (doc?.items ?? []).map((i) => i.id).join(',')
 const serverProgress = (origin, cookie) => fetch(origin + '/api/progress', { headers: { Cookie: cookie } }).then((r) => r.json())
 
 export default async function run() {
@@ -104,6 +110,56 @@ export default async function run() {
       assert((await fetch(withClientId.origin + '/api/me', { headers: { Cookie: otherCookie } })).status === 200, 'the other device session is unaffected')
       assert(await page.evaluate(() => fetch('/api/me').then((r) => r.status)) === 401, 'this browser session ended')
       await ctx.close()
+    })
+
+    await check('login: the playlist follows the Google account (newer side wins, debounced push, survives sign-out / other device)', async () => {
+      const O = withClientId.origin
+      const cookieFor = async (sub) => {
+        const r = await fetch(O + '/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: O }, body: JSON.stringify({ credential: await signToken(withClientId.keys, { sub }) }) })
+        return r.headers.getSetCookie()[0].split(';')[0]
+      }
+      const putPlaylist = (cookie, doc) => fetch(O + '/api/playlist', { method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: O, Cookie: cookie }, body: JSON.stringify(doc) })
+      const login = async (page, sub) => {
+        await page.goto(O + '/', { waitUntil: 'networkidle' })
+        const token = await signToken(withClientId.keys, { sub, name: 'Aisyah Test', picture: '' })
+        await page.evaluate((t) => { window.__CRED = t }, token)
+        await page.locator('#fake-gis').click()
+      }
+
+      // 1) the account's playlist is newer than this browser's guest list: it replaces it locally, server untouched
+      const accA = await cookieFor('e2e-pl-a')
+      await putPlaylist(accA, plDoc(Date.now(), 18, 36))
+      const a = await newPage({ routes: gisStub })
+      await seedPlaylist(a.page, plDoc(1000, 1, 2, 3))
+      await login(a.page, 'e2e-pl-a')
+      await poll(async () => idsOf(await localPlaylist(a.page)) === 's18,s36', { what: 'account playlist adopted locally' })
+      assert(idsOf(await serverPlaylist(O, accA)) === 's18,s36', 'server list unchanged by an older guest list')
+
+      // 2) a change made while signed in reaches the server ~3 s later (the heart on a surah page), and a second device sees it
+      await a.page.goto(O + '/surah/112', { waitUntil: 'networkidle' })
+      await a.page.locator('button.pl-add, button.pl-chip').first().click()
+      const pushed = await poll(async () => idsOf(await serverPlaylist(O, accA)).includes('s112') && (await serverPlaylist(O, accA)), { timeout: 12000, what: 'debounced playlist push' })
+      assert(idsOf(pushed) === 's18,s36,s112', 'server list: ' + idsOf(pushed))
+      const b = await newPage({ routes: gisStub })
+      await login(b.page, 'e2e-pl-a') // another browser, nothing local
+      await poll(async () => idsOf(await localPlaylist(b.page)) === 's18,s36,s112', { what: 'second device adopts the playlist' })
+      await b.ctx.close()
+
+      // 3) a guest list that is newer than an (older) account list wins and is uploaded on login
+      const accC = await cookieFor('e2e-pl-c')
+      await putPlaylist(accC, plDoc(1000, 5))
+      const c = await newPage({ routes: gisStub })
+      await seedPlaylist(c.page, plDoc(Date.now(), 67))
+      await login(c.page, 'e2e-pl-c')
+      await poll(async () => idsOf(await serverPlaylist(O, accC)) === 's67', { what: 'newer guest list uploaded' })
+      assert(idsOf(await localPlaylist(c.page)) === 's67', 'guest list kept locally')
+      await c.ctx.close()
+
+      // 4) sign-out keeps the local copy (same as progress)
+      await a.page.getByRole('button', { name: 'Log keluar', exact: true }).click()
+      await a.page.locator('#fake-gis').waitFor({ timeout: 10000 })
+      assert(idsOf(await localPlaylist(a.page)) === 's18,s36,s112', 'local playlist kept after sign-out')
+      await a.ctx.close()
     })
 
     await check('login: a rejected credential leaves the visitor a guest with their progress intact', async () => {

@@ -52,6 +52,8 @@ export function createApi(fetchImpl = (...a) => globalThis.fetch(...a)) {
     logout: () => request('/auth/logout', { method: 'POST', body: {} }),
     getProgress: () => request('/progress'),
     putProgress: (doc, { keepalive = false } = {}) => request('/progress', { method: 'PUT', body: doc, keepalive }),
+    getPlaylist: () => request('/playlist'),
+    putPlaylist: (doc, { keepalive = false } = {}) => request('/playlist', { method: 'PUT', body: doc, keepalive }),
   }
 }
 

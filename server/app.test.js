@@ -1,7 +1,9 @@
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { markAyahs, emptyProgress, setBookmark, setMemorised } from '../src/progress.js'
-import { COOKIE_NAME, MAX_BODY_BYTES, MAX_SESSIONS_PER_USER, PROGRESS_PUT_LIMIT_PER_MIN, SESSION_MS, createApp } from './app.js'
+import { MAX_PLAYLIST_ITEMS, addItems, clearItems, emptyPlaylist, moveItem } from '../src/playlist.js'
+import { rangeItem, surahItem } from '../src/lib/playlistItems.js'
+import { COOKIE_NAME, MAX_BODY_BYTES, MAX_SESSIONS_PER_USER, PLAYLIST_PUT_LIMIT_PER_MIN, PROGRESS_PUT_LIMIT_PER_MIN, SESSION_MS, createApp } from './app.js'
 import { openDb } from './db.js'
 import { createGoogleVerifier } from './google.js'
 import { CLIENT_ID, makeKeys, signToken } from './test-helpers.js'
@@ -137,7 +139,7 @@ describe('CSRF: Origin check on state-changing requests', () => {
   beforeAll(async () => { s = await boot(); cookie = await s.login('sub-csrf') })
   afterAll(() => s.close())
   it('rejects POST/PUT/DELETE from a foreign or missing Origin (403)', async () => {
-    for (const [method, path] of [['POST', '/api/auth/logout'], ['PUT', '/api/progress'], ['POST', '/api/auth/google'], ['DELETE', '/api/progress']]) {
+    for (const [method, path] of [['POST', '/api/auth/logout'], ['PUT', '/api/progress'], ['PUT', '/api/playlist'], ['POST', '/api/auth/google'], ['DELETE', '/api/progress'], ['DELETE', '/api/playlist']]) {
       expect((await s.call(path, { method, cookie, origin: 'https://evil.example', body: {} })).status, `${method} ${path} foreign`).toBe(403)
       expect((await s.call(path, { method, cookie, origin: null, body: {} })).status, `${method} ${path} none`).toBe(403)
     }
@@ -146,6 +148,8 @@ describe('CSRF: Origin check on state-changing requests', () => {
   it('allows every configured origin, and GETs need no Origin', async () => {
     expect((await s.call('/api/progress', { method: 'PUT', cookie, origin: 'https://www.hifz.my', body: emptyProgress() })).status).toBe(200)
     expect((await s.call('/api/progress', { cookie, origin: null })).status).toBe(200)
+    expect((await s.call('/api/playlist', { method: 'PUT', cookie, origin: 'https://www.hifz.my', body: emptyPlaylist() })).status).toBe(200)
+    expect((await s.call('/api/playlist', { cookie, origin: null })).status).toBe(200)
   })
 })
 
@@ -159,6 +163,12 @@ describe('body cap', () => {
     expect(res.status).toBe(413)
     const ok = await s.call('/api/progress', { method: 'PUT', cookie, body: JSON.stringify({ pad: 'x'.repeat(MAX_BODY_BYTES - 100) }) })
     expect(ok.status).toBe(200)
+  })
+  it('applies to PUT /api/playlist too', async () => {
+    const big = JSON.stringify({ v: 2, pad: 'x'.repeat(MAX_BODY_BYTES) })
+    expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: big })).status).toBe(413)
+    expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: JSON.stringify({ pad: 'x'.repeat(MAX_BODY_BYTES - 100) }) })).status).toBe(200)
+    expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: '{not json' })).status).toBe(400)
   })
   it('413 also for a chunked body with no Content-Length', async () => {
     const chunk = new TextEncoder().encode('x'.repeat(64 * 1024))
@@ -242,6 +252,109 @@ describe('progress sync', () => {
       expect(merged.surahs['1'].read).toEqual([[1, 7]])
     }
     expect(Buffer.byteLength(s.db.getProgressJson('sub-big'))).toBeLessThan(200 * 1024)
+  })
+})
+
+describe('playlist sync', () => {
+  let s
+  beforeAll(async () => { s = await boot() })
+  afterAll(() => s.close())
+  const put = async (cookie, doc) => (await s.call('/api/playlist', { method: 'PUT', cookie, body: doc })).json()
+  const get = async (cookie) => (await s.call('/api/playlist', { cookie })).json()
+  const ids = (p) => p.items.map((i) => i.id)
+  const T = 1_799_999_000_000 // a bit before the test clock (1_800_000_000_000)
+
+  it('requires a session (GET and PUT)', async () => {
+    expect((await s.call('/api/playlist')).status).toBe(401)
+    expect((await s.call('/api/playlist', { method: 'PUT', body: emptyPlaylist() })).status).toBe(401)
+  })
+  it('GET returns the empty playlist before anything is stored; unsupported methods are 405', async () => {
+    const cookie = await s.login('pl-empty')
+    expect(await get(cookie)).toEqual(emptyPlaylist())
+    expect((await s.call('/api/playlist', { method: 'PATCH', cookie, body: {} })).status).toBe(405)
+  })
+  it('PUT stores and returns the playlist; another device (session) of the same user reads it back', async () => {
+    const phone = await s.login('pl-two')
+    const laptop = await s.login('pl-two')
+    const doc = addItems(emptyPlaylist(), [surahItem(18), rangeItem(2, 285, 286)], T)
+    const res = await s.call('/api/playlist', { method: 'PUT', cookie: phone, body: doc })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.json()).toEqual(doc)
+    expect(await get(laptop)).toEqual(doc)
+  })
+  it('newest updatedAt wins for the whole document: a stale device cannot overwrite a newer playlist', async () => {
+    const phone = await s.login('pl-lww')
+    const laptop = await s.login('pl-lww')
+    const old = addItems(emptyPlaylist(), [surahItem(1), surahItem(2)], T)
+    const newer = moveItem(old, 0, 1, T + 100) // reordered on the phone
+    await put(phone, newer)
+    const answer = await put(laptop, old) // laptop still has the old order and pushes it
+    expect(ids(answer)).toEqual(['s2', 's1']) // the server's newer version comes back so the laptop can adopt it
+    expect(ids(await get(phone))).toEqual(['s2', 's1'])
+    const cleared = await put(laptop, clearItems(newer, T + 200)) // a later deliberate clear does win
+    expect(cleared.items).toEqual([])
+    expect((await get(phone)).items).toEqual([])
+  })
+  it('a fresh guest document (updatedAt 0) never wipes the account playlist', async () => {
+    const cookie = await s.login('pl-fresh')
+    await put(cookie, addItems(emptyPlaylist(), [surahItem(36)], T))
+    expect(ids(await put(cookie, emptyPlaylist()))).toEqual(['s36'])
+  })
+  it('sanitises untrusted input: junk items dropped, v1 numbers migrated, duplicates removed, flags coerced, extras stripped', async () => {
+    const cookie = await s.login('pl-san')
+    const merged = await put(cookie, {
+      updatedAt: T, items: [18, 18, 999, 'x', null, { kind: 'range', surah: 2, from: 9, to: 3 }, { kind: 'range', surah: 2, from: 285, to: 286, evil: 1 }, { kind: 'surah', surah: 36, __proto__: { evil: 1 } }],
+      repeat: 'yes', shuffle: 0, junk: 1,
+    })
+    expect(merged).toEqual({ v: 2, updatedAt: T, items: [surahItem(18), rangeItem(2, 285, 286), surahItem(36)], repeat: true, shuffle: false, starterDismissed: false })
+    expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: '"just a string"' })).status).toBe(200)
+    expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: 'null' })).status).toBe(200)
+    expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: '[1,2]' })).status).toBe(200)
+    expect(await get(cookie)).toEqual(merged) // junk bodies are merged as an empty (oldest) playlist, not as a wipe
+  })
+  it("one user's playlist is invisible to another, and independent of their progress", async () => {
+    const alice = await s.login('pl-alice')
+    const bob = await s.login('pl-bob')
+    await put(alice, addItems(emptyPlaylist(), [surahItem(67)], T))
+    await s.call('/api/progress', { method: 'PUT', cookie: alice, body: markAyahs(emptyProgress(), 'read', 18, 1, 5, 50) })
+    expect(await get(bob)).toEqual(emptyPlaylist())
+    expect((await (await s.call('/api/progress', { cookie: alice })).json()).surahs['18'].read).toEqual([[1, 5]])
+    expect(ids(await get(alice))).toEqual(['s67'])
+  })
+  it(`caps the stored list at ${MAX_PLAYLIST_ITEMS} items`, async () => {
+    const cookie = await s.login('pl-big')
+    const items = []
+    for (let n = 1; n <= 114; n++) for (let from = 1; from <= 6; from++) items.push(rangeItem(n, from, from + 1)) // 684 unique excerpts
+    const merged = await put(cookie, { v: 2, updatedAt: T, items, repeat: false, shuffle: false, starterDismissed: false })
+    expect(merged.items).toHaveLength(MAX_PLAYLIST_ITEMS)
+    expect(merged.items[0].id).toBe('r1:1-2')
+    expect(JSON.parse(s.db.getPlaylistJson('pl-big')).items).toHaveLength(MAX_PLAYLIST_ITEMS)
+    expect(Buffer.byteLength(s.db.getPlaylistJson('pl-big'))).toBeLessThan(100 * 1024)
+  })
+  it('a client clock far in the future cannot pin the playlist: updatedAt is clamped to the server clock (+1 day)', async () => {
+    const cookie = await s.login('pl-future')
+    const evil = addItems(emptyPlaylist(), [surahItem(1)], 9_999_999_999_999)
+    const stored = await put(cookie, evil)
+    expect(stored.updatedAt).toBeLessThanOrEqual(s.clock.t + 24 * 60 * 60 * 1000)
+    const real = addItems(emptyPlaylist(), [surahItem(2)], s.clock.t + 2 * 24 * 60 * 60 * 1000) // two days ahead: also clamped, and later wins/ties deterministically
+    expect(await put(cookie, real)).toHaveProperty('updatedAt')
+    s.clock.t += 3 * 24 * 60 * 60 * 1000 // time passes; a genuine edit now is newer than the clamped one
+    const fresh = addItems(emptyPlaylist(), [surahItem(3)], s.clock.t)
+    expect(ids(await put(cookie, fresh))).toEqual(['s3'])
+    s.clock.t -= 3 * 24 * 60 * 60 * 1000
+  })
+  it('rate-limits PUT /api/playlist per session (60/min -> 429), independently of progress', async () => {
+    const a = await s.login('pl-rate')
+    const b = await s.login('pl-rate')
+    const p = (cookie) => s.call('/api/playlist', { method: 'PUT', cookie, body: emptyPlaylist() })
+    for (let i = 0; i < PLAYLIST_PUT_LIMIT_PER_MIN; i++) expect((await p(a)).status).toBe(200)
+    expect((await p(a)).status).toBe(429)
+    expect((await p(b)).status).toBe(200) // another session is unaffected
+    expect((await s.call('/api/progress', { method: 'PUT', cookie: a, body: emptyProgress() })).status).toBe(200) // progress has its own budget
+    expect((await s.call('/api/playlist', { cookie: a })).status).toBe(200) // reads are not limited
+    s.clock.t += 61_000
+    expect((await p(a)).status).toBe(200)
   })
 })
 

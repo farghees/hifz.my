@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addItems, clearItems, createPlaylistStore, emptyPlaylist, hasItem, hasSurah, mergePlaylists, moveItem, removeItem,
+  MAX_PLAYLIST_ITEMS, addItems, clearItems, createPlaylistStore, emptyPlaylist, hasItem, hasSurah, mergePlaylists, moveItem, removeItem,
   sanitizePlaylist, setRepeat, setShuffle, toggleSurah,
 } from './playlist.js'
 import { rangeItem, surahItem } from './lib/playlistItems.js'
@@ -67,6 +67,36 @@ describe('playlist document', () => {
     const legacyNewer = { v: 1, updatedAt: 30, items: [9] }
     expect(ids(mergePlaylists(b, legacyNewer))).toEqual(['s9'])
     expect(ids(mergePlaylists(legacyNewer, b))).toEqual(['s9'])
+  })
+  it('merge is commutative: equal timestamps resolve the same way on every device', () => {
+    const a = addItems(emptyPlaylist(), S(1, 2), 10)
+    const b = addItems(emptyPlaylist(), S(3), 10)
+    expect(mergePlaylists(a, b)).toEqual(mergePlaylists(b, a))
+    expect(mergePlaylists(a, a)).toEqual(a)
+  })
+  it('merge with an empty or junk side keeps the real playlist, and never mutates its inputs', () => {
+    const a = addItems(emptyPlaylist(), S(18), 10)
+    const frozen = JSON.stringify(a)
+    expect(ids(mergePlaylists(a, null))).toEqual(['s18'])
+    expect(ids(mergePlaylists(undefined, a))).toEqual(['s18'])
+    expect(ids(mergePlaylists(a, emptyPlaylist()))).toEqual(['s18']) // a fresh device (updatedAt 0) adopts the account's list
+    expect(ids(mergePlaylists(emptyPlaylist(), a))).toEqual(['s18'])
+    expect(mergePlaylists(null, 'junk')).toEqual(emptyPlaylist())
+    expect(JSON.stringify(a)).toBe(frozen)
+  })
+  it('a newer clear wins over an older list (deleting on one device sticks)', () => {
+    const old = addItems(emptyPlaylist(), S(1, 2, 3), 10)
+    expect(mergePlaylists(old, clearItems(old, 20)).items).toEqual([])
+    expect(mergePlaylists(clearItems(old, 20), old).items).toEqual([])
+  })
+  it(`sanitize caps the list at ${500} items (keeps the first, in order) so a document stays bounded`, () => {
+    expect(MAX_PLAYLIST_ITEMS).toBe(500)
+    const items = []
+    for (let n = 1; n <= 114; n++) for (let from = 1; from <= 6; from++) items.push({ kind: 'range', surah: n, from, to: from + 1 }) // 684 unique
+    const p = sanitizePlaylist({ updatedAt: 5, items })
+    expect(p.items).toHaveLength(MAX_PLAYLIST_ITEMS)
+    expect(p.items[0].id).toBe('r1:1-2')
+    expect(sanitizePlaylist(p)).toEqual(p)
   })
   it('persists through the store and reloads; a stored v1 document loads as v2 items', () => {
     const storage = mem()

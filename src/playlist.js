@@ -1,5 +1,6 @@
-// Playlist ("Senarai Main") document — same load / save / merge shape as progress.js so a future
-// Google-login sync can treat both identically:  merged = mergePlaylists(local, remote).
+// Playlist ("Senarai Main") document — same load / save / merge shape as progress.js, so the Google-login
+// sync (lib/syncProgress.js createDocSync, server/app.js /api/playlist) treats both identically:
+//   merged = mergePlaylists(local, remote).
 //
 // { v: 2, updatedAt: ms, items: [item, ...] (ordered, unique by id), repeat: bool, shuffle: bool,
 //   starterDismissed: bool }
@@ -12,6 +13,7 @@ import { readJson, safeStorage, writeJson } from './lib/storage.js'
 
 export const PLAYLIST_VERSION = 2
 export const PLAYLIST_KEY = 'hifz.full.playlist.v1'
+export const MAX_PLAYLIST_ITEMS = 500 // keeps a synced document small (the server stores whatever sanitizePlaylist lets through)
 
 export const emptyPlaylist = () => ({ v: PLAYLIST_VERSION, updatedAt: 0, items: [], repeat: false, shuffle: false, starterDismissed: false })
 
@@ -23,6 +25,7 @@ export function sanitizePlaylist(raw) {
   for (const r of Array.isArray(raw.items) ? raw.items : []) {
     const item = sanitizeItem(r)
     if (item && !seen.has(item.id)) { seen.add(item.id); out.items.push(item) }
+    if (out.items.length >= MAX_PLAYLIST_ITEMS) break
   }
   out.repeat = Boolean(raw.repeat)
   out.shuffle = Boolean(raw.shuffle)
@@ -65,11 +68,16 @@ export const setRepeat = (p, v, now = Date.now()) => (p.repeat === v ? p : touch
 export const setShuffle = (p, v, now = Date.now()) => (p.shuffle === v ? p : touch(p, { shuffle: v }, now))
 export const dismissStarter = (p, now = Date.now()) => (p.starterDismissed ? p : touch(p, { starterDismissed: true }, now))
 
-/** Last-writer-wins on the whole document (a playlist is an ordered list, so a union would be wrong). */
+/**
+ * Last-writer-wins on the whole document (a playlist is an ordered list, so a union would be wrong).
+ * Equal timestamps are broken by comparing the serialised documents, so the result does not depend on
+ * argument order: every device and the server converge on the same playlist.
+ */
 export function mergePlaylists(a, b) {
   const A = sanitizePlaylist(a)
   const B = sanitizePlaylist(b)
-  return A.updatedAt >= B.updatedAt ? A : B
+  if (A.updatedAt !== B.updatedAt) return A.updatedAt > B.updatedAt ? A : B
+  return JSON.stringify(A) >= JSON.stringify(B) ? A : B
 }
 
 export const createPlaylistStore = (storage = safeStorage()) =>

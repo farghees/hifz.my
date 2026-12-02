@@ -1,5 +1,5 @@
 // SQLite store (node:sqlite, synchronous). Users are keyed on Google's `sub`, never on email.
-// Sessions store only the SHA-256 of the cookie token. Progress is one JSON document per user.
+// Sessions store only the SHA-256 of the cookie token. Progress and the playlist are one JSON document per user each.
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -31,6 +31,11 @@ export function openDb(path) {
       doc TEXT NOT NULL,
       updated_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS playlist (
+      sub TEXT PRIMARY KEY REFERENCES users(sub) ON DELETE CASCADE,
+      doc TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
   `)
   const q = {
     upsertUser: db.prepare(`INSERT INTO users (sub, name, picture, email, email_verified, created_at, updated_at)
@@ -47,6 +52,9 @@ export function openDb(path) {
     getProgress: db.prepare('SELECT doc FROM progress WHERE sub = ?'),
     putProgress: db.prepare(`INSERT INTO progress (sub, doc, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(sub) DO UPDATE SET doc = excluded.doc, updated_at = excluded.updated_at`),
+    getPlaylist: db.prepare('SELECT doc FROM playlist WHERE sub = ?'),
+    putPlaylist: db.prepare(`INSERT INTO playlist (sub, doc, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(sub) DO UPDATE SET doc = excluded.doc, updated_at = excluded.updated_at`),
   }
   return {
     upsertUser: (u, now) => q.upsertUser.run(u.sub, u.name, u.picture, u.email, u.emailVerified ? 1 : 0, now, now),
@@ -60,6 +68,8 @@ export function openDb(path) {
     purgeSessions: (now) => q.purge.run(now),
     getProgressJson: (sub) => q.getProgress.get(sub)?.doc ?? null,
     putProgressJson: (sub, json, now) => q.putProgress.run(sub, json, now),
+    getPlaylistJson: (sub) => q.getPlaylist.get(sub)?.doc ?? null,
+    putPlaylistJson: (sub, json, now) => q.putPlaylist.run(sub, json, now),
     close: () => db.close(),
   }
 }
