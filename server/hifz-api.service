@@ -18,12 +18,23 @@ EnvironmentFile=%h/.config/hifz/api.env
 ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
 Restart=on-failure
 RestartSec=3
-# Sandbox (verified to start on this host with systemd-run --user). The db directory must exist before start (mkdir in the steps above).
+# Sandbox. Verified to start and serve on this host (systemd-run --user with the same properties);
+# the db directory must exist before start (mkdir in the steps above). No MemoryDenyWriteExecute: V8's JIT needs W+X.
+# Left out on purpose: PrivateDevices, ProtectKernelModules and CapabilityBoundingSet= each make the *user* manager drop
+# capabilities it does not hold, so the unit dies with 218/CAPABILITIES here. The process has no capabilities anyway
+# (unprivileged user + NoNewPrivileges); add them back only if the unit is ever moved to the system manager.
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=%h/.local/share/hifz
 ProtectHome=read-only
+ReadWritePaths=%h/.local/share/hifz
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallFilter=@system-service
+UMask=0077
 
 [Install]
 WantedBy=default.target

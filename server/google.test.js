@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGoogleVerifier } from './google.js'
+import { createGoogleVerifier, safePictureUrl } from './google.js'
 import { CLIENT_ID, makeKeys, signToken } from './test-helpers.js'
 
 // RSA key generation is slow on this box, so the keypairs are made once.
@@ -46,5 +46,13 @@ describe('Google ID-token verifier', () => {
   })
   it('refuses to build a verifier without a client id', () => {
     expect(() => createGoogleVerifier({ clientId: '', jwks: null })).toThrow()
+  })
+  it('keeps only https *.googleusercontent.com pictures', () => {
+    expect(safePictureUrl('https://lh3.googleusercontent.com/a/x=s96-c')).toBe('https://lh3.googleusercontent.com/a/x=s96-c')
+    for (const bad of [
+      'http://lh3.googleusercontent.com/a/x', 'https://googleusercontent.com/a/x', 'https://evil.example/a.png',
+      'https://evilgoogleusercontent.com/a.png', 'https://googleusercontent.com.evil.example/a.png', 'https://evil.example/.googleusercontent.com',
+      'https://lh3.googleusercontent.com@evil.example/a.png', 'https://user:pw@lh3.googleusercontent.com/a', 'javascript:alert(1)', 'data:image/png;base64,AAAA', '', null, undefined, 42,
+    ]) expect(safePictureUrl(bad), String(bad)).toBe('')
   })
 })

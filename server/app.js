@@ -1,13 +1,15 @@
 // The HTTP API (framework-free). `createApp` returns a node:http request listener; every dependency
 // (db, Google verifier, clock) is injected so tests can drive it without the network.
 import { createHash, randomBytes } from 'node:crypto'
+import { isIP } from 'node:net'
 import { emptyProgress, mergeProgress, sanitizeProgress } from '../src/progress.js'
 import { createRateLimiter } from './ratelimit.js'
 
 export const COOKIE_NAME = 'hifz_sid'
 export const SESSION_MS = 30 * 24 * 60 * 60 * 1000
 export const MAX_BODY_BYTES = 256 * 1024
-export const MAX_DOC_BYTES = 512 * 1024 // stored progress document (merging must not let it grow without bound)
+export const MAX_SESSIONS_PER_USER = 10
+export const PROGRESS_PUT_LIMIT_PER_MIN = 60
 export const LOGIN_LIMIT_PER_MIN = 20
 
 const STATE_CHANGING = new Set(['POST', 'PUT', 'DELETE', 'PATCH'])
@@ -62,6 +64,7 @@ async function readJson(req) {
 
 export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
   const loginAllowed = createRateLimiter({ limit: LOGIN_LIMIT_PER_MIN, windowMs: 60_000, now })
+  const putAllowed = createRateLimiter({ limit: PROGRESS_PUT_LIMIT_PER_MIN, windowMs: 60_000, now }) // keyed by session
 
   const send = (res, status, body, headers = {}) => {
     const json = JSON.stringify(body)
@@ -93,8 +96,10 @@ export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
     return s
   }
 
+  /** Cloudflare's header when it is a well-formed IP, otherwise the socket address (never an arbitrary string as a map key). */
   function clientIp(req) {
-    return String(req.headers['cf-connecting-ip'] ?? '').trim() || req.socket.remoteAddress || 'unknown'
+    const cf = String(req.headers['cf-connecting-ip'] ?? '').trim()
+    return isIP(cf) ? cf : req.socket.remoteAddress || 'unknown'
   }
 
   const routes = {
@@ -123,6 +128,7 @@ export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
       if (previous) db.deleteSession(previous.tokenHash)
       const token = randomBytes(32).toString('base64url')
       db.addSession(sha256(token), profile.sub, t, t + SESSION_MS)
+      db.trimSessions(profile.sub, MAX_SESSIONS_PER_USER)
       send(res, 200, { user: publicUser(profile) }, { 'Set-Cookie': sessionCookie(token, SESSION_MS / 1000) })
     },
 
@@ -141,13 +147,12 @@ export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
     },
 
     'PUT /api/progress': async (req, res) => {
-      const { user } = requireSession(req)
+      const { user, tokenHash } = requireSession(req)
+      if (!putAllowed(tokenHash)) throw new HttpError(429, 'too many updates')
       const incoming = sanitizeProgress(await readJson(req))
       const stored = db.getProgressJson(user.sub)
       const merged = mergeProgress(stored ? JSON.parse(stored) : emptyProgress(), incoming)
-      const json = JSON.stringify(merged)
-      if (Buffer.byteLength(json) > MAX_DOC_BYTES) throw new HttpError(413, 'progress document too large')
-      db.putProgressJson(user.sub, json, now())
+      db.putProgressJson(user.sub, JSON.stringify(merged), now()) // bounded by sanitizeProgress (<= 2000 bookmarks, 114 surahs)
       send(res, 200, merged)
     },
   }

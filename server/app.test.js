@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { markAyahs, emptyProgress, setBookmark, setMemorised } from '../src/progress.js'
-import { COOKIE_NAME, MAX_BODY_BYTES, SESSION_MS, createApp } from './app.js'
+import { COOKIE_NAME, MAX_BODY_BYTES, MAX_SESSIONS_PER_USER, PROGRESS_PUT_LIMIT_PER_MIN, SESSION_MS, createApp } from './app.js'
 import { openDb } from './db.js'
 import { createGoogleVerifier } from './google.js'
 import { CLIENT_ID, makeKeys, signToken } from './test-helpers.js'
@@ -229,14 +229,81 @@ describe('progress sync', () => {
     await put(alice, markAyahs(emptyProgress(), 'read', 18, 1, 5, 50))
     expect(await (await s.call('/api/progress', { cookie: bob })).json()).toEqual(emptyProgress())
   })
-  it('keeps the stored document bounded (413 once the merged doc passes 512 KB)', { timeout: 60_000 }, async () => {
+  it('keeps the stored document bounded: out-of-range entries are dropped and bookmarks are capped at 2000', async () => {
     const cookie = await s.login('sub-big')
-    let status = 200
-    for (let i = 0; i < 12 && status === 200; i++) {
+    for (let i = 0; i < 3; i++) {
       const bookmarks = {}
-      for (let n = 1; n <= 8000; n++) bookmarks[`${i + 1}:${n}`] = { t: 1 }
-      status = (await s.call('/api/progress', { method: 'PUT', cookie, body: { bookmarks } })).status
+      for (let n = 1; n <= 286; n++) for (let k = 0; k < 9; k++) bookmarks[`2:${n}${k ? '-' + (n + k) : ''}`] = { t: i * 100000 + n * 10 + k }
+      bookmarks['999:1'] = { t: 5 } // out of range
+      const merged = await put(cookie, { bookmarks, surahs: { 115: { read: [[1, 2]] }, 1: { read: [[1, 999]] } } })
+      expect(Object.keys(merged.bookmarks).length).toBeLessThanOrEqual(2000)
+      expect(merged.bookmarks).not.toHaveProperty('999:1')
+      expect(Object.keys(merged.surahs)).toEqual(['1'])
+      expect(merged.surahs['1'].read).toEqual([[1, 7]])
     }
-    expect(status).toBe(413)
+    expect(Buffer.byteLength(s.db.getProgressJson('sub-big'))).toBeLessThan(200 * 1024)
+  })
+})
+
+describe('abuse limits', () => {
+  it('ignores a malformed CF-Connecting-IP (falls back to the socket address) but honours a valid one', async () => {
+    const s = await boot()
+    try {
+      const attempt = (ip) => s.call('/api/auth/google', { method: 'POST', body: { credential: 'x'.repeat(50) }, headers: { 'CF-Connecting-IP': ip } })
+      for (let i = 0; i < 20; i++) expect((await attempt(`garbage-${i}`)).status).toBe(401) // all share the socket address
+      expect((await attempt('garbage-21')).status).toBe(429) // rotating junk values does not dodge the limit
+      expect((await attempt('2001:db8::1')).status).toBe(401) // a real (IPv6) address gets its own bucket
+    } finally { await s.close() }
+  })
+
+  it('caps active sessions at 10 per user (oldest deleted), leaving other users alone', async () => {
+    const s = await boot()
+    try {
+      const other = await s.login('sub-other')
+      const cookies = []
+      for (let i = 0; i < MAX_SESSIONS_PER_USER + 2; i++) cookies.push(await s.login('sub-many'))
+      expect(s.db.countSessions('sub-many')).toBe(MAX_SESSIONS_PER_USER)
+      expect((await s.call('/api/me', { cookie: cookies[0] })).status).toBe(401)
+      expect((await s.call('/api/me', { cookie: cookies[1] })).status).toBe(401)
+      expect((await s.call('/api/me', { cookie: cookies[2] })).status).toBe(200)
+      expect((await s.call('/api/me', { cookie: cookies.at(-1) })).status).toBe(200)
+      expect((await s.call('/api/me', { cookie: other })).status).toBe(200)
+    } finally { await s.close() }
+  })
+
+  it('purges expired sessions of everyone on login', async () => {
+    const s = await boot()
+    try {
+      await s.login('sub-old')
+      expect(s.db.countSessions('sub-old')).toBe(1)
+      s.clock.t += SESSION_MS + 1000
+      await s.login('sub-new')
+      expect(s.db.countSessions('sub-old')).toBe(0)
+      expect(s.db.countSessions('sub-new')).toBe(1)
+    } finally { await s.close() }
+  })
+
+  it('rate-limits PUT /api/progress per session (60/min -> 429), not per user or IP', async () => {
+    const s = await boot()
+    try {
+      const a = await s.login('sub-put')
+      const b = await s.login('sub-put')
+      const put = (cookie) => s.call('/api/progress', { method: 'PUT', cookie, body: emptyProgress() })
+      for (let i = 0; i < PROGRESS_PUT_LIMIT_PER_MIN; i++) expect((await put(a)).status).toBe(200)
+      expect((await put(a)).status).toBe(429)
+      expect((await put(b)).status).toBe(200) // another session is unaffected
+      expect((await s.call('/api/progress', { cookie: a })).status).toBe(200) // reads are not limited
+      s.clock.t += 61_000
+      expect((await put(a)).status).toBe(200)
+    } finally { await s.close() }
+  })
+
+  it('only keeps Google profile pictures in the session user', async () => {
+    const s = await boot()
+    try {
+      const login = async (picture) => (await (await s.call('/api/auth/google', { method: 'POST', body: { credential: await signToken(keys, { sub: 'sub-pic', picture }) } })).json()).user.picture
+      expect(await login('https://lh3.googleusercontent.com/a/abc=s96-c')).toBe('https://lh3.googleusercontent.com/a/abc=s96-c')
+      expect(await login('https://evil.example/x.png')).toBe('')
+    } finally { await s.close() }
   })
 })

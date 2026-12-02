@@ -11,40 +11,62 @@
 // }
 // Ranges are inclusive [from, to] ayah numbers, kept normalised (see lib/ranges.js).
 import { addRange, countInRanges, hasInRanges, mergeRanges, normalizeRanges, removeRange } from './lib/ranges.js'
+import { AYAH_COUNTS, SURAH_COUNT } from './lib/ayahCounts.js'
 import { readJson, safeStorage, writeJson } from './lib/storage.js'
 
 export const PROGRESS_VERSION = 1
 export const PROGRESS_KEY = 'hifz.full.progress.v1'
 
+export const MAX_BOOKMARKS = 2000 // per document; the newest (by t) win, tombstones included
+
 export const emptyProgress = () => ({ v: PROGRESS_VERSION, updatedAt: 0, lastRead: null, surahs: {}, bookmarks: {} })
 
-/** Repair anything coming from storage or a server so the rest of the app can trust the shape. */
+const validSurah = (id) => Number.isInteger(id) && id >= 1 && id <= SURAH_COUNT
+/** Keep only the part of each range that lies inside the surah (1..its ayah count); the rest is dropped. */
+const clipRanges = (ranges, surah) => normalizeRanges(normalizeRanges(ranges).flatMap(([a, b]) => {
+  const from = Math.max(a, 1)
+  const to = Math.min(b, AYAH_COUNTS[surah])
+  return from <= to ? [[from, to]] : []
+}))
+const validAyah = (surah, ayah) => validSurah(surah) && Number.isInteger(ayah) && ayah >= 1 && ayah <= AYAH_COUNTS[surah]
+const newestBookmarks = (bookmarks) => {
+  const entries = Object.entries(bookmarks)
+  if (entries.length <= MAX_BOOKMARKS) return bookmarks
+  return Object.fromEntries(entries.sort((x, y) => y[1].t - x[1].t || (x[0] < y[0] ? -1 : 1)).slice(0, MAX_BOOKMARKS))
+}
+
+/** Repair anything coming from storage or a server so the rest of the app can trust the shape.
+ *  Out-of-range surahs / ayat / bookmarks are dropped and bookmarks are capped at MAX_BOOKMARKS. */
 export function sanitizeProgress(raw) {
   const out = emptyProgress()
   if (!raw || typeof raw !== 'object') return out
   out.updatedAt = Number(raw.updatedAt) || 0
   const lr = raw.lastRead
-  if (lr && Number.isInteger(lr.surah) && Number.isInteger(lr.ayah)) {
+  if (lr && validAyah(lr.surah, lr.ayah)) {
     out.lastRead = { surah: lr.surah, ayah: lr.ayah, t: Number(lr.t) || 0, via: lr.via === 'listen' ? 'listen' : 'read' }
   }
   for (const [id, s] of Object.entries(raw.surahs ?? {})) {
-    if (!/^\d+$/.test(id) || !s) continue
+    if (!/^\d+$/.test(id) || !validSurah(Number(id)) || !s) continue
     out.surahs[id] = {
-      read: normalizeRanges(s.read),
-      listened: normalizeRanges(s.listened),
-      memorised: normalizeRanges(s.memorised),
+      read: clipRanges(s.read, Number(id)),
+      listened: clipRanges(s.listened, Number(id)),
+      memorised: clipRanges(s.memorised, Number(id)),
       memAt: Number(s.memAt) || 0,
     }
   }
   for (const [key, b] of Object.entries(raw.bookmarks ?? {})) {
     if (validBookmarkKey(key) && b && Number.isFinite(b.t)) out.bookmarks[key] = b.del ? { t: b.t, del: true } : { t: b.t }
   }
+  out.bookmarks = newestBookmarks(out.bookmarks)
   return out
 }
 
 const validBookmarkKey = (key) => {
   const m = /^(\d+):(\d+)(?:-(\d+))?$/.exec(key)
-  return Boolean(m) && (m[3] === undefined || Number(m[3]) > Number(m[2]))
+  if (!m) return false
+  const [surah, from] = [Number(m[1]), Number(m[2])]
+  const to = m[3] === undefined ? from : Number(m[3])
+  return validAyah(surah, from) && validAyah(surah, to) && to >= from && (m[3] === undefined || to > from)
 }
 const bookmarkKey = (surah, from, to = from) => (to > from ? `${surah}:${from}-${to}` : `${surah}:${from}`)
 
@@ -150,6 +172,7 @@ export function mergeProgress(a, b) {
     const y = B.bookmarks[key]
     out.bookmarks[key] = !x ? y : !y ? x : x.t >= y.t ? x : y
   }
+  out.bookmarks = newestBookmarks(out.bookmarks)
   return out
 }
 

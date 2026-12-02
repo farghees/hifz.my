@@ -41,6 +41,8 @@ export function openDb(path) {
     addSession: db.prepare('INSERT INTO sessions (token_hash, sub, created_at, expires_at) VALUES (?, ?, ?, ?)'),
     getSession: db.prepare('SELECT sub FROM sessions WHERE token_hash = ? AND expires_at > ?'),
     delSession: db.prepare('DELETE FROM sessions WHERE token_hash = ?'),
+    trim: db.prepare('DELETE FROM sessions WHERE sub = ? AND rowid NOT IN (SELECT rowid FROM sessions WHERE sub = ? ORDER BY rowid DESC LIMIT ?)'),
+    countSessions: db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE sub = ?'),
     purge: db.prepare('DELETE FROM sessions WHERE expires_at <= ?'),
     getProgress: db.prepare('SELECT doc FROM progress WHERE sub = ?'),
     putProgress: db.prepare(`INSERT INTO progress (sub, doc, updated_at) VALUES (?, ?, ?)
@@ -52,6 +54,9 @@ export function openDb(path) {
     addSession: (tokenHash, sub, now, expiresAt) => q.addSession.run(tokenHash, sub, now, expiresAt),
     sessionSub: (tokenHash, now) => q.getSession.get(tokenHash, now)?.sub ?? null,
     deleteSession: (tokenHash) => q.delSession.run(tokenHash),
+    /** Keep only the `keep` newest sessions of a user. */
+    trimSessions: (sub, keep) => q.trim.run(sub, sub, keep),
+    countSessions: (sub) => q.countSessions.get(sub).n,
     purgeSessions: (now) => q.purge.run(now),
     getProgressJson: (sub) => q.getProgress.get(sub)?.doc ?? null,
     putProgressJson: (sub, json, now) => q.putProgress.run(sub, json, now),

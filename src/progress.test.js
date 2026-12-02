@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { AYAH_COUNTS, MAX_AYAH } from './lib/ayahCounts.js'
 import {
-  createProgressStore, emptyProgress, isBookmarked, listBookmarks, markAyahs, mergeProgress,
+  MAX_BOOKMARKS, createProgressStore, emptyProgress, isBookmarked, listBookmarks, markAyahs, mergeProgress,
   sanitizeProgress, setBookmark, setLastRead, setMemorised, surahStats, toggleBookmark, totals,
 } from './progress.js'
 
@@ -109,3 +111,47 @@ describe('range bookmarks', () => {
   })
 })
 
+
+describe('sanitizeProgress bounds', () => {
+  const doc = (surahs = {}, bookmarks = {}, lastRead = null) => ({ v: 1, updatedAt: 1, lastRead, surahs, bookmarks })
+  const s = (read) => ({ read, listened: [], memorised: [], memAt: 0 })
+  it('ayah counts match public/data/chapters.json (and the longest surah is 286)', () => {
+    const chapters = JSON.parse(readFileSync(new URL('../public/data/chapters.json', import.meta.url), 'utf8'))
+    expect(chapters).toHaveLength(114)
+    expect(AYAH_COUNTS.slice(1)).toEqual(chapters.map((c) => c.n))
+    expect(Math.max(...AYAH_COUNTS)).toBe(MAX_AYAH)
+  })
+  it('keeps surah ids 1..114 only', () => {
+    const out = sanitizeProgress(doc({ 0: s([[1, 1]]), 1: s([[1, 1]]), 114: s([[1, 1]]), 115: s([[1, 1]]), 99999: s([[1, 1]]) }))
+    expect(Object.keys(out.surahs)).toEqual(['1', '114'])
+  })
+  it('clips ranges to the surah ayah count (per surah, not just 286) and drops what falls outside', () => {
+    const out = sanitizeProgress(doc({ 1: s([[1, 50]]), 112: s([[5, 9]]), 2: s([[280, 5000], [0, 0], [-3, 2]]) }))
+    expect(out.surahs['1'].read).toEqual([[1, 7]])
+    expect(out.surahs['112'].read).toEqual([])
+    expect(out.surahs['2'].read).toEqual([[1, 2], [280, 286]])
+  })
+  it('drops bookmarks and a last-read position that are out of range', () => {
+    const t = { t: 1 }
+    const out = sanitizeProgress(doc({}, { '2:255': t, '2:287': t, '1:8': t, '115:1': t, '0:1': t, '2:0': t, '2:285-286': t, '2:285-287': t, '112:3-9': t }, { surah: 1, ayah: 8, t: 1 }))
+    expect(Object.keys(out.bookmarks).sort()).toEqual(['2:255', '2:285-286'])
+    expect(out.lastRead).toBeNull()
+    expect(sanitizeProgress(doc({}, {}, { surah: 114, ayah: 6, t: 1 })).lastRead).toMatchObject({ surah: 114, ayah: 6 })
+  })
+  it('caps bookmarks at MAX_BOOKMARKS keeping the newest, in sanitize and in merge', () => {
+    const many = {}
+    for (let n = 1; n <= 286; n++) for (let k = 0; k < 9; k++) if (n + k <= 286) many[`2:${n}${k ? '-' + (n + k) : ''}`] = { t: n * 10 + k }
+    expect(Object.keys(many).length).toBeGreaterThan(MAX_BOOKMARKS)
+    const out = sanitizeProgress(doc({}, many))
+    expect(Object.keys(out.bookmarks)).toHaveLength(MAX_BOOKMARKS)
+    const oldest = Math.min(...Object.values(out.bookmarks).map((b) => b.t))
+    const dropped = Object.entries(many).filter(([k]) => !out.bookmarks[k])
+    expect(dropped.every(([, b]) => b.t <= oldest)).toBe(true)
+    const other = {}
+    for (let n = 1; n <= 150; n++) other[`3:${n}`] = { t: 100000 + n }
+    const merged = mergeProgress(out, doc({}, other))
+    expect(Object.keys(merged.bookmarks)).toHaveLength(MAX_BOOKMARKS)
+    expect(merged.bookmarks['3:150']).toEqual({ t: 100150 })
+    expect(mergeProgress(doc({}, other), out)).toEqual(merged)
+  })
+})
