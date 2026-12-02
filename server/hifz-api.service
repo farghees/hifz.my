@@ -9,8 +9,6 @@
 #   loginctl enable-linger "$USER"                                                         # keep it running without a login session
 [Unit]
 Description=hifz.my API (Google login + progress sync)
-After=network-online.target
-Wants=network-online.target
 
 [Service]
 Type=simple
@@ -20,7 +18,7 @@ EnvironmentFile=%h/.config/hifz/api.env
 ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
 Restart=on-failure
 RestartSec=3
-# The service only needs its own database directory.
+# Sandbox (verified to start on this host with systemd-run --user). The db directory must exist before start (mkdir in the steps above).
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
