@@ -24,9 +24,21 @@ Move to the site root with `HIFZ_BASE=/ npm run build`. The server must `try_fil
 
 ## Layout
 - `src/lib/` pure logic (timing, repeat state machine, ranges, indexes, text, api/data loaders) - unit tested
-- `src/progress.js` local-first progress document with `load / save / merge` API (ready for a future Google-login sync)
+- `src/progress.js` local-first progress document with `load / save / merge` API (also used by the server for Google-login sync, see below)
 - `src/hooks/` settings, data, player (`usePlayer.jsx`), reader effects, shortcuts
 - `src/components/`, `src/pages/`, `src/styles/` UI
+
+## Google login and progress sync (optional)
+Guests keep the local-only app exactly as before. With the API running and a Google Client ID configured, the header shows Google's sign-in button; signed-in users get their progress synced to the server (merged both ways with `mergeProgress`, so no device overwrites another; logging out keeps the local copy).
+- **Flow**: Google Identity Services returns an ID token (JWT) in the browser, the frontend POSTs it to `/api/auth/google`, the server verifies it against Google's JWKS (`jose`; signature, `aud` = our Client ID, `iss`, `exp`), upserts the user by `sub` and sets an `HttpOnly; Secure; SameSite=Lax` session cookie (`hifz_sid`, 30 days, only its SHA-256 is stored). No client secret exists anywhere. The Client ID is the only missing piece: until it is set, `/api/config` returns `null` and the button stays "akan datang".
+- **Server** (`server/`, plain Node 24: `node:http`, `node:sqlite`, one dependency `jose`): `GET /api/config`, `POST /api/auth/google`, `GET /api/me`, `POST /api/auth/logout`, `GET|PUT /api/progress`, `GET /api/health`. JSON only, `Cache-Control: no-store`, 256 KB body cap, Origin check on POST/PUT/DELETE, 20 logins/min per IP. It imports `src/progress.js` for `sanitizeProgress` / `mergeProgress` so client and server merge identically.
+- **Frontend**: `src/hooks/useAuth.jsx` (session), `src/components/GoogleSignIn.jsx` + `src/lib/gis.js` (loads `accounts.google.com/gsi/client` only when a Client ID exists), `src/lib/syncProgress.js` (sync on login/app load, push ~3 s after a change and on `visibilitychange` -> hidden with `keepalive`, retry with back-off, never touches local data on failure), `src/lib/authApi.js`.
+- **Run / configure** (ops files are in `server/`, nothing is installed or deployed by the repo):
+  1. Google Cloud Console: create an OAuth 2.0 *Web* client, authorised JavaScript origins `https://hifz.my` and `https://www.hifz.my`.
+  2. `cp server/api.env.example ~/.config/hifz/api.env`, set `GOOGLE_CLIENT_ID`.
+  3. Install `server/hifz-api.service` as a systemd user unit (steps at the top of the file); the API listens on `127.0.0.1:8097`, data in `~/.local/share/hifz/hifz.db`.
+  4. Put `server/Caddy.snippet` (`handle /api/*` -> `reverse_proxy 127.0.0.1:8097`) before the SPA catch-all in the `hifz.my` block, reload Caddy.
+- **Tests**: `npm test` covers the verifier (good / wrong `aud` / wrong `iss` / expired / bad signature, against a locally generated JWKS passed in as a parameter: there is no bypass switch), sessions, Origin check, body cap, rate limit, two-device merge and the client sync logic. `npm run e2e` includes `suite-login.mjs`, which drives the real build and real server code with a stubbed GIS script.
 
 ## Repeat semantics
 - **Setiap ayat N kali**: every ayah plays N times in total, then playback moves on (infinity stays on the current ayah).
