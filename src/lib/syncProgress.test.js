@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProgressStore, emptyProgress, markAyahs, mergeProgress, setBookmark, surahStats } from '../progress.js'
 import { ApiError, createApi } from './authApi.js'
-import { createProgressSync, sameDoc } from './syncProgress.js'
+import { REFRESH_MIN_INTERVAL_MS, createProgressSync, sameDoc } from './syncProgress.js'
 
 const mem = () => {
   const m = new Map()
@@ -232,6 +232,56 @@ describe('failures never lose local data', () => {
     await vi.advanceTimersByTimeAsync(20_000)
     expect(server.puts).toHaveLength(0)
     expect(surahStats(store.get(), 2).read).toBe(5)
+  })
+})
+
+describe('refresh() on focus (progress)', () => {
+  it('pulls progress another device made meanwhile, without echoing it back, and is throttled to once per 30 s', async () => {
+    const server = fakeServer()
+    const { store, sync } = setup(server)
+    await sync.start()
+    server.doc = markAyahs(server.doc, 'read', 4, 1, 50, 7000)
+    await sync.refresh()
+    expect(server.gets).toBe(1) // throttled: start() just fetched
+    expect(surahStats(store.get(), 4).read).toBe(0)
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    await sync.refresh()
+    expect(server.gets).toBe(2)
+    expect(surahStats(store.get(), 4).read).toBe(50)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(server.puts).toHaveLength(1)
+    sync.stop()
+  })
+
+  it('keeps unsent local progress when merging in the remote copy', async () => {
+    const server = fakeServer()
+    const { store, sync } = setup(server)
+    await sync.start()
+    server.doc = markAyahs(server.doc, 'read', 4, 1, 50, 7000)
+    store.update((p) => markAyahs(p, 'read', 4, 40, 60, 7100))
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1) // the 3 s push already ran and merged
+    await sync.refresh()
+    expect(store.get().surahs['4'].read).toEqual([[1, 60]])
+    sync.stop()
+  })
+
+  it('does nothing when stopped or not started, and swallows network failures', async () => {
+    const server = fakeServer()
+    const { store, sync } = setup(server)
+    await sync.refresh()
+    expect(server.gets).toBe(0)
+    await sync.start()
+    store.update((p) => markAyahs(p, 'read', 2, 1, 5, 100))
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    server.online = false
+    await expect(sync.refresh()).resolves.toBeUndefined()
+    expect(surahStats(store.get(), 2).read).toBe(5)
+    sync.stop()
+    server.online = true
+    const gets = server.gets
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    await sync.refresh()
+    expect(server.gets).toBe(gets)
   })
 })
 

@@ -172,6 +172,7 @@ export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
       if (!playlistPutAllowed(tokenHash)) throw new HttpError(429, 'too many updates')
       const incoming = sanitizePlaylist(await readJson(req)) // <= MAX_PLAYLIST_ITEMS valid, de-duplicated items
       incoming.updatedAt = Math.min(incoming.updatedAt, now() + PLAYLIST_MAX_CLOCK_SKEW_MS)
+      incoming.clearedAt = Math.min(incoming.clearedAt, incoming.updatedAt)
       const stored = db.getPlaylistJson(user.sub)
       const merged = mergePlaylists(stored ? JSON.parse(stored) : emptyPlaylist(), incoming)
       db.putPlaylistJson(user.sub, JSON.stringify(merged), now()) // bounded: MAX_PLAYLIST_ITEMS small items

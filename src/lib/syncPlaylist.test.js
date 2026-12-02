@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addItems, clearItems, createPlaylistStore, emptyPlaylist, mergePlaylists, setRepeat } from '../playlist.js'
+import { addItems, clearItems, createPlaylistStore, emptyPlaylist, mergePlaylists, setRepeat, setShuffle } from '../playlist.js'
 import { rangeItem, surahItem } from './playlistItems.js'
 import { ApiError, createApi } from './authApi.js'
-import { combineStatus, sameDoc } from './syncProgress.js'
+import { REFRESH_MIN_INTERVAL_MS, combineStatus, sameDoc } from './syncProgress.js'
 import { createPlaylistSync } from './syncPlaylist.js'
 
 const mem = () => {
@@ -99,6 +99,44 @@ describe('playlist: login / app-load sync', () => {
     await y.sync.start()
     expect(ids(b.doc)).toEqual(['s3'])
     y.sync.stop()
+  })
+})
+
+describe('playlist: a new device cannot wipe the account list', () => {
+  it('toggling shuffle before signing in makes the local copy newer, but the account items survive login and stay on the server', async () => {
+    const server = fakeServer(list(100, 18, 36))
+    const { store, sync } = setup(server)
+    store.update((p) => setShuffle(p, true, 5000)) // guest on a fresh device, no items
+    await sync.start()
+    expect(ids(store.get())).toEqual(['s18', 's36'])
+    expect(store.get().shuffle).toBe(true)
+    expect(ids(server.doc)).toEqual(['s18', 's36'])
+    expect(server.doc.shuffle).toBe(true)
+    sync.stop()
+  })
+
+  it('a first GET that fails does not let the later PUT of an empty fresh document wipe the account', async () => {
+    const server = fakeServer(list(100, 18))
+    server.online = false
+    const { store, sync } = setup(server)
+    store.update((p) => setShuffle(p, true, 5000))
+    await sync.start()
+    server.online = true
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(ids(server.doc)).toEqual(['s18'])
+    expect(ids(store.get())).toEqual(['s18'])
+    sync.stop()
+  })
+
+  it('emptying a list while signed in still reaches the account (deliberate clears are not undone)', async () => {
+    const server = fakeServer(list(100, 1, 2))
+    const { store, sync } = setup(server)
+    await sync.start()
+    store.update((p) => clearItems(p, 9000))
+    await vi.advanceTimersByTimeAsync(3100)
+    expect(server.doc.items).toEqual([])
+    expect(store.get().items).toEqual([])
+    sync.stop()
   })
 })
 
@@ -230,5 +268,107 @@ describe('combineStatus (progress + playlist side by side)', () => {
     expect(combineStatus('idle', 'synced')).toBe('idle')
     expect(combineStatus('idle', 'idle')).toBe('idle')
     expect(combineStatus()).toBe('idle')
+  })
+})
+
+describe('refresh() on focus', () => {
+  it('pulls what another device changed while this tab was in the background', async () => {
+    const server = fakeServer()
+    const { store, sync } = setup(server)
+    await sync.start()
+    server.doc = list(Date.now() + 1, 4, 5)
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    await sync.refresh()
+    expect(ids(store.get())).toEqual(['s4', 's5'])
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(server.puts).toHaveLength(1) // adopting is not echoed back as a local change
+    sync.stop()
+  })
+
+  it('is throttled to once per 30 s (start() counts as a refresh); failures also wait out the window', async () => {
+    const server = fakeServer()
+    const { sync } = setup(server)
+    await sync.start()
+    expect(server.gets).toBe(1)
+    await sync.refresh()
+    expect(server.gets).toBe(1) // just synced
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS - 1)
+    await sync.refresh()
+    expect(server.gets).toBe(1)
+    await vi.advanceTimersByTimeAsync(2)
+    await sync.refresh()
+    expect(server.gets).toBe(2)
+    await sync.refresh()
+    expect(server.gets).toBe(2)
+    server.online = false
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    await sync.refresh() // fails quietly
+    server.online = true
+    await sync.refresh()
+    expect(server.gets).toBe(3) // the failed attempt used up the window
+    sync.stop()
+  })
+
+  it('keeps an unsent local edit (newer than the account copy) and sends it', async () => {
+    const server = fakeServer()
+    const { store, sync } = setup(server)
+    await sync.start()
+    server.doc = list(1000, 4)
+    store.update((p) => addItems(p, [surahItem(9)], Date.now() + 5000))
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    await sync.refresh()
+    expect(ids(store.get())).toEqual(['s9'])
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(ids(server.doc)).toEqual(['s9'])
+    sync.stop()
+  })
+
+  it('does nothing before start() or after stop(), and a network failure keeps status and local data', async () => {
+    const server = fakeServer(list(1, 3))
+    const { store, sync, statuses } = setup(server)
+    await sync.refresh()
+    expect(server.gets).toBe(0)
+    await sync.start()
+    const before = statuses.length
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    server.online = false
+    await sync.refresh()
+    expect(statuses).toHaveLength(before) // no "error" flicker from a background refresh
+    expect(ids(store.get())).toEqual(['s3'])
+    sync.stop()
+    server.online = true
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    const gets = server.gets
+    await sync.refresh()
+    expect(server.gets).toBe(gets)
+  })
+
+  it('a 401 on refresh stops syncing and tells the app', async () => {
+    const server = fakeServer()
+    const { sync, onUnauthorized } = setup(server)
+    await sync.start()
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    server.status = 401
+    await sync.refresh()
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips while a push is in flight (the push answer already carries the server state)', async () => {
+    const server = fakeServer()
+    const { store, sync } = setup(server)
+    await sync.start()
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_INTERVAL_MS + 1)
+    const real = server.api.putPlaylist
+    let release
+    server.api.putPlaylist = (doc, o) => new Promise((r) => { release = () => r(real(doc, o)) })
+    store.update((p) => addItems(p, [surahItem(2)], Date.now()))
+    await vi.advanceTimersByTimeAsync(3100)
+    const gets = server.gets
+    await sync.refresh()
+    expect(server.gets).toBe(gets)
+    server.api.putPlaylist = real
+    release()
+    await vi.advanceTimersByTimeAsync(10)
+    sync.stop()
   })
 })

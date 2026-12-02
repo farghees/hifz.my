@@ -55,9 +55,13 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!user) return undefined
-    const onHide = () => document.visibilityState === 'hidden' && syncsRef.current.forEach((s) => void s.flush({ keepalive: true }))
-    document.addEventListener('visibilitychange', onHide)
-    return () => document.removeEventListener('visibilitychange', onHide)
+    const onVisibility = () => {
+      const hidden = document.visibilityState === 'hidden'
+      // hidden: hand over what is pending; visible again: pull what other devices did meanwhile (throttled inside)
+      syncsRef.current.forEach((s) => void (hidden ? s.flush({ keepalive: true }) : s.refresh()))
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [user])
 
   const signIn = useCallback(async (credential) => {

@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { markAyahs, emptyProgress, setBookmark, setMemorised } from '../src/progress.js'
-import { MAX_PLAYLIST_ITEMS, addItems, clearItems, emptyPlaylist, moveItem } from '../src/playlist.js'
+import { MAX_PLAYLIST_ITEMS, addItems, clearItems, emptyPlaylist, moveItem, setRepeat } from '../src/playlist.js'
 import { rangeItem, surahItem } from '../src/lib/playlistItems.js'
 import { COOKIE_NAME, MAX_BODY_BYTES, MAX_SESSIONS_PER_USER, PLAYLIST_PUT_LIMIT_PER_MIN, PROGRESS_PUT_LIMIT_PER_MIN, SESSION_MS, createApp } from './app.js'
 import { openDb } from './db.js'
@@ -301,13 +301,28 @@ describe('playlist sync', () => {
     await put(cookie, addItems(emptyPlaylist(), [surahItem(36)], T))
     expect(ids(await put(cookie, emptyPlaylist()))).toEqual(['s36'])
   })
+  it('an empty-but-newer playlist (fresh device, a flag toggled) never wipes the account list; its flags still apply', async () => {
+    const cookie = await s.login('pl-nowipe')
+    await put(cookie, addItems(emptyPlaylist(), [surahItem(18), surahItem(36)], T))
+    const merged = await put(cookie, setRepeat(emptyPlaylist(), true, T + 500))
+    expect(ids(merged)).toEqual(['s18', 's36'])
+    expect(merged.repeat).toBe(true)
+    expect(ids(await get(cookie))).toEqual(['s18', 's36'])
+  })
+  it('a deliberate clear (newer, marked with clearedAt) does empty the stored list', async () => {
+    const cookie = await s.login('pl-clear')
+    const list = addItems(emptyPlaylist(), [surahItem(1), surahItem(2)], T)
+    await put(cookie, list)
+    expect((await put(cookie, clearItems(list, T + 100))).items).toEqual([])
+    expect((await get(cookie)).items).toEqual([])
+  })
   it('sanitises untrusted input: junk items dropped, v1 numbers migrated, duplicates removed, flags coerced, extras stripped', async () => {
     const cookie = await s.login('pl-san')
     const merged = await put(cookie, {
       updatedAt: T, items: [18, 18, 999, 'x', null, { kind: 'range', surah: 2, from: 9, to: 3 }, { kind: 'range', surah: 2, from: 285, to: 286, evil: 1 }, { kind: 'surah', surah: 36, __proto__: { evil: 1 } }],
       repeat: 'yes', shuffle: 0, junk: 1,
     })
-    expect(merged).toEqual({ v: 2, updatedAt: T, items: [surahItem(18), rangeItem(2, 285, 286), surahItem(36)], repeat: true, shuffle: false, starterDismissed: false })
+    expect(merged).toEqual({ v: 2, updatedAt: T, items: [surahItem(18), rangeItem(2, 285, 286), surahItem(36)], repeat: true, shuffle: false, starterDismissed: false, clearedAt: 0 })
     expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: '"just a string"' })).status).toBe(200)
     expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: 'null' })).status).toBe(200)
     expect((await s.call('/api/playlist', { method: 'PUT', cookie, body: '[1,2]' })).status).toBe(200)

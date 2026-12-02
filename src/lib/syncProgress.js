@@ -6,10 +6,12 @@
 //   start()  GET remote -> merge(local, remote) -> store.replace(merged) -> PUT merged, then watch the store
 //   pushes   a change is sent ~3 s after it happens (one timer at a time, so constant playback cannot starve it),
 //            immediately on flush() (page hidden), retried with back-off when the network fails
+//   refresh() GET remote -> merge -> adopt, for when a long-hidden tab becomes visible again (at most once per 30 s)
 import { mergeProgress } from '../progress.js'
 import { ApiError } from './authApi.js'
 
 export const PUSH_DEBOUNCE_MS = 3000
+export const REFRESH_MIN_INTERVAL_MS = 30_000
 const MAX_RETRY_MS = 60_000
 
 /** One status for several syncs running side by side: any error wins, then any in-flight sync, then all-synced. */
@@ -37,7 +39,7 @@ export function sameDoc(a, b) {
  * @param {(status: 'syncing' | 'synced' | 'error') => void} [o.onStatus]
  * @param {() => void} [o.onUnauthorized] the server says the session is gone
  */
-export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus = () => {}, onUnauthorized = () => {}, debounceMs = PUSH_DEBOUNCE_MS, setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus = () => {}, onUnauthorized = () => {}, debounceMs = PUSH_DEBOUNCE_MS, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
   let active = false
   let synced = null // the store state the server is known to have (by identity); anything else is unsent
   let adopting = false // true while we write the server's data into the store ourselves
@@ -45,6 +47,7 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
   let inflight = null
   let failures = 0
   let unsubscribe = () => {}
+  let lastPull = -Infinity // when we last asked the server for its copy (start or refresh)
 
   const dirty = () => store.get() !== synced
 
@@ -100,6 +103,7 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
       active = true
       onStatus('syncing')
       try {
+        lastPull = now()
         const remote = await fetchRemote()
         if (!active) return
         adopt(merge(store.get(), remote))
@@ -109,6 +113,24 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
       }
       unsubscribe = store.subscribe(() => { if (!adopting && dirty()) schedule() })
       if (failures === 0) await push()
+    },
+    /**
+     * Pull the server copy and merge it in (a tab that sat hidden for hours must not push a stale document over
+     * another device's edits). Throttled, skipped while a push is in flight, never throws, never flags an error:
+     * a failed background pull just waits for the next window. Only a 401 is acted on.
+     */
+    async refresh() {
+      if (!active || inflight || now() - lastPull < REFRESH_MIN_INTERVAL_MS) return
+      lastPull = now()
+      try {
+        const remote = await fetchRemote()
+        if (!active) return
+        const wasClean = !dirty()
+        adopt(merge(store.get(), remote))
+        if (wasClean && sameDoc(store.get(), remote)) synced = store.get() // we now hold exactly what the server holds
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) fail(err)
+      }
     },
     /** Send pending changes now (page hidden / before sign-out). */
     async flush(opts) {

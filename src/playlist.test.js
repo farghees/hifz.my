@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  MAX_PLAYLIST_ITEMS, addItems, clearItems, createPlaylistStore, emptyPlaylist, hasItem, hasSurah, mergePlaylists, moveItem, removeItem,
+  MAX_PLAYLIST_ITEMS, addItems, clearItems, createPlaylistStore, dismissStarter, emptyPlaylist, hasItem, hasSurah, mergePlaylists, moveItem, removeItem,
   sanitizePlaylist, setRepeat, setShuffle, toggleSurah,
 } from './playlist.js'
 import { rangeItem, surahItem } from './lib/playlistItems.js'
@@ -53,7 +53,7 @@ describe('playlist document', () => {
   it('migrates a v1 document (plain surah ids) without losing order or flags', () => {
     const v1 = { v: 1, updatedAt: 77, items: [18, 36, 56, 67], repeat: true, shuffle: true, starterDismissed: true }
     const p = sanitizePlaylist(v1)
-    expect(p).toEqual({ v: 2, updatedAt: 77, items: S(18, 36, 56, 67), repeat: true, shuffle: true, starterDismissed: true })
+    expect(p).toEqual({ v: 2, updatedAt: 77, items: S(18, 36, 56, 67), repeat: true, shuffle: true, starterDismissed: true, clearedAt: 0 })
     expect(sanitizePlaylist(p)).toEqual(p) // idempotent
   })
   it('mixed legacy + new items in one document are all kept', () => {
@@ -88,6 +88,55 @@ describe('playlist document', () => {
     const old = addItems(emptyPlaylist(), S(1, 2, 3), 10)
     expect(mergePlaylists(old, clearItems(old, 20)).items).toEqual([])
     expect(mergePlaylists(clearItems(old, 20), old).items).toEqual([])
+  })
+  describe('an empty list that was never deliberately emptied cannot wipe a non-empty one', () => {
+    const account = addItems(emptyPlaylist(), S(18, 36), 100)
+    const fresh = setRepeat(emptyPlaylist(), true, 500) // a new device: only a flag toggled, so it is "newer" but has no items
+    it('keeps the other side items, in either argument order, while the winner flags still apply', () => {
+      for (const m of [mergePlaylists(fresh, account), mergePlaylists(account, fresh)]) {
+        expect(ids(m)).toEqual(['s18', 's36'])
+        expect(m.repeat).toBe(true) // newer side's flag
+        expect(m.updatedAt).toBe(500)
+      }
+      expect(mergePlaylists(fresh, account)).toEqual(mergePlaylists(account, fresh))
+    })
+    it('the starter card being dismissed on a fresh device does not wipe the account list either', () => {
+      const dismissed = dismissStarter(emptyPlaylist(), 900)
+      const m = mergePlaylists(account, dismissed)
+      expect(ids(m)).toEqual(['s18', 's36'])
+      expect(m.starterDismissed).toBe(true)
+    })
+    it('is stable: merging the result again changes nothing', () => {
+      const m = mergePlaylists(fresh, account)
+      expect(mergePlaylists(m, fresh)).toEqual(m)
+      expect(mergePlaylists(account, m)).toEqual(m)
+      expect(mergePlaylists(m, account)).toEqual(m)
+    })
+    it('a deliberate clear (Kosongkan, or removing the last item) still wins when it is newer, otherwise lists could never be emptied', () => {
+      const cleared = clearItems(account, 300)
+      expect(cleared.clearedAt).toBe(300)
+      expect(mergePlaylists(account, cleared).items).toEqual([])
+      expect(mergePlaylists(cleared, account).items).toEqual([])
+      const last = removeItem(addItems(emptyPlaylist(), S(5), 100), 's5', 400)
+      expect(last.clearedAt).toBe(400)
+      expect(mergePlaylists(addItems(emptyPlaylist(), S(5), 100), last).items).toEqual([])
+      expect(removeItem(account, 's18', 400).clearedAt).toBe(0) // not emptied: no clear marker
+    })
+    it('a clear does not erase items another device added after that clear, even if the clearing device edited a flag later', () => {
+      const cleared = clearItems(account, 300)
+      const addedElsewhere = addItems(emptyPlaylist(), S(67), 400)
+      const clearedThenFlag = setShuffle(cleared, true, 500) // newest document, empty, but its clear predates the other device's items
+      const m = mergePlaylists(clearedThenFlag, addedElsewhere)
+      expect(ids(m)).toEqual(['s67'])
+      expect(m.shuffle).toBe(true)
+      expect(mergePlaylists(addedElsewhere, clearedThenFlag)).toEqual(m)
+    })
+    it('two empty lists stay empty; sanitize keeps clearedAt sane (a number, never after updatedAt)', () => {
+      expect(mergePlaylists(fresh, emptyPlaylist()).items).toEqual([])
+      expect(sanitizePlaylist({ updatedAt: 10, clearedAt: 99, items: [] }).clearedAt).toBe(10)
+      expect(sanitizePlaylist({ updatedAt: 10, clearedAt: 'x' }).clearedAt).toBe(0)
+      expect(sanitizePlaylist(sanitizePlaylist({ updatedAt: 10, clearedAt: 7 })).clearedAt).toBe(7)
+    })
   })
   it(`sanitize caps the list at ${500} items (keeps the first, in order) so a document stays bounded`, () => {
     expect(MAX_PLAYLIST_ITEMS).toBe(500)
