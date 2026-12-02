@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Template for public/og-image.png (1200x630). Rendered by scripts/gen-brand-assets.mjs. -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Figtree'; font-weight: 400 800; src: url('../src/assets/fonts/figtree-latin.woff2') format('woff2'); }
+  :root { --navy: #0a1020; --navy-2: #0f1830; --gold: #e0b862; --gold-2: #f3d58d; --muted: #9aa6c4; --line: #243459; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--navy); }
+  .card {
+    position: relative; width: 1200px; height: 630px; overflow: hidden; font-family: 'Figtree', system-ui, sans-serif;
+    background:
+      radial-gradient(900px 520px at 24% 46%, #18264a 0%, rgba(24, 38, 74, 0) 70%),
+      linear-gradient(135deg, var(--navy-2) 0%, var(--navy) 62%);
+  }
+  /* oversized outline octagram bleeding off the right edge — the app's own motif as atmosphere */
+  .ghost { position: absolute; right: -230px; bottom: -290px; width: 640px; height: 640px; opacity: 0.55; }
+  .frame { position: absolute; inset: 28px; border: 1.5px solid var(--line); border-radius: 22px; }
+  .lockup { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 52px; padding-bottom: 6px; }
+  .mark { width: 220px; height: 220px; flex: none; filter: drop-shadow(0 0 38px rgba(224, 184, 98, 0.28)); }
+  h1 { margin: 0; font-size: 128px; line-height: 1; white-space: nowrap; font-weight: 700; letter-spacing: -0.028em; color: #eef0f6; }
+  h1 span { color: var(--gold); }
+  .tag { margin-top: 26px; display: flex; align-items: center; gap: 18px; font-size: 34px; font-weight: 500; letter-spacing: 0.04em; color: var(--muted); }
+  .tag i { display: block; width: 56px; height: 3px; border-radius: 2px; background: var(--gold); }
+  .tag b { color: var(--gold-2); font-weight: 600; }
+</style>
+<div class="card">
+  <svg class="ghost" viewBox="0 0 48 48" fill="none" stroke="#243459" stroke-width="0.35" stroke-linejoin="round">
+    <rect x="9" y="9" width="30" height="30" rx="2"/><rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)"/>
+  </svg>
+  <div class="frame"></div>
+  <div class="lockup">
+    <!-- logo: identical geometry/colours to src/components/Logo.jsx -->
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+      <g fill="none" stroke="#e0b862" stroke-width="2" stroke-linejoin="round">
+        <rect x="9" y="9" width="30" height="30" rx="2"/>
+        <rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)"/>
+      </g>
+      <path d="M24 17.500c-3-2-6.500-2.200-9.500-1.200v14.700c3-.9 6.500-.8 9.500 1.200 3-2 6.500-2.100 9.500-1.200V16.300c-3-1-6.500-.8-9.500 1.200z" fill="#e0b862" opacity=".16"/>
+      <path d="M24 17.500v14.700M24 17.500c-3-2-6.500-2.200-9.500-1.200v14.700c3-.9 6.500-.8 9.500 1.200 3-2 6.500-2.100 9.500-1.200V16.300c-3-1-6.500-.8-9.500 1.200z" fill="none" stroke="#e0b862" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>Mushaf <span>Hifz</span></h1>
+      <div class="tag"><i></i><span>Al-Quran &middot; <b>hifz.my</b></span></div>
+    </div>
+  </div>
+</div>
