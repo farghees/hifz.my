@@ -85,7 +85,7 @@ describe('login + sessions', () => {
   it('sets a hardened cookie, returns the user, and stores only the token hash', async () => {
     const res = await s.call('/api/auth/google', { method: 'POST', body: { credential: await signToken(keys, { sub: 'sub-1' }) } })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ user: { name: 'Aisyah Test', picture: 'https://lh3.googleusercontent.com/a/x', email: 'aisyah@example.com' } })
+    expect(await res.json()).toEqual({ user: { sub: 'sub-1', name: 'Aisyah Test', picture: 'https://lh3.googleusercontent.com/a/x', email: 'aisyah@example.com' } })
     const cookie = res.headers.getSetCookie()[0]
     expect(cookie).toMatch(new RegExp(`^${COOKIE_NAME}=[A-Za-z0-9_-]{43}; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=2592000$`))
     const token = cookie.split(';')[0].split('=')[1]

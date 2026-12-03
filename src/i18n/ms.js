@@ -39,7 +39,7 @@ export default {
   'auth.signedInAs': 'Log masuk sebagai {name}',
   'auth.signOut': 'Log keluar',
   'auth.signInFailed': 'Log masuk tidak berjaya. Sila cuba lagi.',
-  'auth.signedOut': 'Anda telah log keluar. Kemajuan pada peranti ini dikekalkan.',
+  'auth.signedOut': 'Anda telah log keluar. Senarai main, kemajuan dan penanda kekal bersama akaun anda.',
   'sync.syncing': 'Menyegerak kemajuan…',
   'sync.synced': 'Kemajuan disegerakkan',
   'sync.error': 'Tidak dapat menyegerak buat masa ini. Kemajuan disimpan pada peranti ini',

@@ -93,5 +93,31 @@ export function mergePlaylists(a, b) {
   return wiped ? { ...win, items: lose.items } : win
 }
 
+/**
+ * First sign-in of a GUEST copy into an account: nothing the guest added is lost and nothing the account has is dropped.
+ * The account's items first (in their order), then the guest's items that are not there yet (same id = same item), capped
+ * at MAX_PLAYLIST_ITEMS. The guest's clearedAt is ignored (a guest emptying the list is not an instruction to empty the
+ * account). Flags are the account's, except that an account which never saved a list (updatedAt 0) takes the guest's.
+ * When something is added, updatedAt goes above both documents so the union also wins the server's newer-wins merge.
+ * Argument order is (account, guest): the sync passes (local, remote), so it calls this as (remote, local).
+ */
+export function mergeGuestPlaylist(account, guest, now = Date.now()) {
+  const acc = sanitizePlaylist(account)
+  const g = sanitizePlaylist(guest)
+  const have = new Set(acc.items.map((i) => i.id))
+  const extra = g.items.filter((i) => !have.has(i.id) && have.add(i.id))
+  const takeFlags = acc.updatedAt === 0 && (g.repeat || g.shuffle || g.starterDismissed)
+  if (!extra.length && !takeFlags) return acc
+  const flags = takeFlags ? g : acc
+  return {
+    ...acc,
+    items: [...acc.items, ...extra].slice(0, MAX_PLAYLIST_ITEMS),
+    repeat: flags.repeat,
+    shuffle: flags.shuffle,
+    starterDismissed: flags.starterDismissed,
+    updatedAt: Math.max(now, acc.updatedAt + 1, g.updatedAt),
+  }
+}
+
 export const createPlaylistStore = (storage = safeStorage()) =>
   createDocStore({ key: PLAYLIST_KEY, sanitize: sanitizePlaylist, storage })

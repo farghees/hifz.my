@@ -4,11 +4,14 @@
 // syncPlaylist.js binds it to the playlist.
 //
 //   start()  GET remote -> merge(local, remote) -> store.replace(merged) -> PUT merged, then watch the store
+//            (with `ownership`, how the local copy is merged depends on who owns it, see below; nothing is PUT before
+//            that first merge has happened, so a copy is never pushed to an account under the wrong rule)
 //   pushes   a change is sent ~3 s after it happens (one timer at a time, so constant playback cannot starve it),
 //            immediately on flush() (page hidden), retried with back-off when the network fails
 //   refresh() GET remote -> merge -> adopt, for when a long-hidden tab becomes visible again (at most once per 30 s)
-import { mergeProgress } from '../progress.js'
+import { emptyProgress, mergeProgress } from '../progress.js'
 import { ApiError } from './authApi.js'
+import { GUEST, ownerMode, writeOwner } from './owner.js'
 
 export const PUSH_DEBOUNCE_MS = 3000
 export const REFRESH_MIN_INTERVAL_MS = 30_000
@@ -38,8 +41,13 @@ export function sameDoc(a, b) {
  * @param {(doc: object, opt?: { keepalive?: boolean }) => Promise<object>} o.putRemote resolves to the server's merged document
  * @param {(status: 'syncing' | 'synced' | 'error') => void} [o.onStatus]
  * @param {() => void} [o.onUnauthorized] the server says the session is gone
+ * @param {{ sub: string, read(): string, write(owner: string): void, empty(): object, guestMerge(local: object, remote: object): object }} [o.ownership]
+ *   who owns the local copy ('guest' or an account sub, see lib/owner.js) decides the FIRST merge after sign-in:
+ *   the same account -> `merge`; a guest copy -> `guestMerge` (a union: nothing the guest added is lost);
+ *   another account's copy -> discarded (reset to `empty()`) and the server copy taken. After that first merge the copy is
+ *   tagged with `sub`, and `merge` rules from then on.
  */
-export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus = () => {}, onUnauthorized = () => {}, debounceMs = PUSH_DEBOUNCE_MS, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus = () => {}, onUnauthorized = () => {}, ownership = null, debounceMs = PUSH_DEBOUNCE_MS, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
   let active = false
   let synced = null // the store state the server is known to have (by identity); anything else is unsent
   let adopting = false // true while we write the server's data into the store ourselves
@@ -48,6 +56,8 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
   let failures = 0
   let unsubscribe = () => {}
   let lastPull = -Infinity // when we last asked the server for its copy (start or refresh)
+  let pulled = false // the first merge with the server copy has happened (and the local copy is tagged with this account)
+  let initialMerge = merge
 
   const dirty = () => store.get() !== synced
 
@@ -55,6 +65,15 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
     if (sameDoc(next, store.get())) return
     adopting = true
     try { store.replace(next) } finally { adopting = false }
+  }
+
+  /** Fold the server copy into the store. The very first one applies the ownership rule, then tags the copy as this account's. */
+  function applyRemote(remote) {
+    adopt((pulled ? merge : initialMerge)(store.get(), remote))
+    if (!pulled) {
+      pulled = true
+      ownership?.write(ownership.sub)
+    }
   }
 
   function schedule(ms = debounceMs) {
@@ -78,11 +97,20 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
     if (!active) return Promise.resolve()
     if (inflight) return inflight
     if (timer) { clearTimer(timer); timer = null }
-    const sent = store.get()
     onStatus('syncing')
-    inflight = putRemote(sent, { keepalive })
-      .then((remote) => {
-        if (!active) return
+    inflight = (async () => {
+      if (!pulled) { // the first pull failed earlier: never PUT before the ownership-aware merge has happened
+        lastPull = now()
+        const first = await fetchRemote()
+        if (!active) return null
+        applyRemote(first)
+      }
+      const sent = store.get()
+      return { sent, remote: await putRemote(sent, { keepalive }) }
+    })()
+      .then((res) => {
+        if (!active || !res) return
+        const { sent, remote } = res
         const cur = store.get()
         adopt(merge(cur, remote)) // pulls in what other devices did
         if (cur === sent) synced = store.get() // nothing changed while the request was out
@@ -102,11 +130,16 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
     async start() {
       active = true
       onStatus('syncing')
+      if (ownership) {
+        const mode = ownerMode(ownership.read(), ownership.sub)
+        if (mode === 'guest') initialMerge = ownership.guestMerge
+        if (mode === 'other') adopt(ownership.empty()) // another account's copy never reaches this account (or its screen)
+      }
       try {
         lastPull = now()
         const remote = await fetchRemote()
         if (!active) return
-        adopt(merge(store.get(), remote))
+        applyRemote(remote)
       } catch (err) {
         fail(err)
         if (!active) return
@@ -126,7 +159,7 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
         const remote = await fetchRemote()
         if (!active) return
         const wasClean = !dirty()
-        adopt(merge(store.get(), remote))
+        applyRemote(remote)
         if (wasClean && sameDoc(store.get(), remote)) synced = store.get() // we now hold exactly what the server holds
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) fail(err)
@@ -150,5 +183,17 @@ export function createDocSync({ store, merge, fetchRemote, putRemote, onStatus =
 }
 
 /** @param {{ store: object, api: { getProgress(): Promise<object>, putProgress(doc: object, opt?: object): Promise<object> } } & object} o */
-export const createProgressSync = ({ store, api, ...opts }) =>
-  createDocSync({ store, merge: mergeProgress, fetchRemote: () => api.getProgress(), putRemote: (doc, o) => api.putProgress(doc, o), ...opts })
+export const createProgressSync = ({ store, api, owner = null, ...opts }) =>
+  createDocSync({
+    store, merge: mergeProgress, fetchRemote: () => api.getProgress(), putRemote: (doc, o) => api.putProgress(doc, o),
+    // progress and bookmarks are a union already, so a guest copy merges with the same function
+    ownership: owner && { ...owner, empty: emptyProgress, guestMerge: mergeProgress },
+    ...opts,
+  })
+
+/** Sign-out: reading progress and bookmarks belong to the account too. Same reset as the playlist (see syncPlaylist.js). */
+export function clearLocalProgress(store, ownerKey = null, storage) {
+  store.replace(emptyProgress())
+  store.flush()
+  if (ownerKey) writeOwner(ownerKey, GUEST, storage)
+}

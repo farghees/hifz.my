@@ -40,7 +40,7 @@ export default {
   'auth.signedInAs': 'Signed in as {name}',
   'auth.signOut': 'Sign out',
   'auth.signInFailed': 'Sign-in failed. Please try again.',
-  'auth.signedOut': 'You have signed out. Progress on this device is kept.',
+  'auth.signedOut': 'You have signed out. Your playlist, progress and bookmarks stay with your account.',
   'sync.syncing': 'Syncing progress…',
   'sync.synced': 'Progress synced',
   'sync.error': 'Cannot sync right now. Progress is saved on this device',

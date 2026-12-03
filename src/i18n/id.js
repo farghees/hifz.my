@@ -39,7 +39,7 @@ export default {
   'auth.signedInAs': 'Masuk sebagai {name}',
   'auth.signOut': 'Keluar',
   'auth.signInFailed': 'Gagal masuk. Silakan coba lagi.',
-  'auth.signedOut': 'Anda telah keluar. Kemajuan di perangkat ini tetap tersimpan.',
+  'auth.signedOut': 'Anda telah keluar. Daftar putar, kemajuan, dan penanda tetap tersimpan di akun Anda.',
   'sync.syncing': 'Menyinkronkan kemajuan…',
   'sync.synced': 'Kemajuan tersinkron',
   'sync.error': 'Tidak dapat menyinkronkan saat ini. Kemajuan disimpan di perangkat ini',

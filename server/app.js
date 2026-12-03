@@ -82,7 +82,8 @@ export function createApp({ config, db, verifyGoogle = null, now = Date.now }) {
     res.end(json)
   }
 
-  const publicUser = (u) => ({ name: u.name, picture: u.picture, email: u.email })
+  // `sub` is the account's own Google id: the client tags its local data with it to tell whose data it holds (never with the email).
+  const publicUser = (u) => ({ sub: u.sub, name: u.name, picture: u.picture, email: u.email })
 
   /** The signed-in user for this request, or null. */
   function currentSession(req) {

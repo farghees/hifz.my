@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  MAX_PLAYLIST_ITEMS, addItems, clearItems, createPlaylistStore, dismissStarter, emptyPlaylist, hasItem, hasSurah, mergePlaylists, moveItem, removeItem,
+  MAX_PLAYLIST_ITEMS, addItems, clearItems, createPlaylistStore, dismissStarter, emptyPlaylist, hasItem, hasSurah, mergeGuestPlaylist, mergePlaylists, moveItem, removeItem,
   sanitizePlaylist, setRepeat, setShuffle, toggleSurah,
 } from './playlist.js'
 import { rangeItem, surahItem } from './lib/playlistItems.js'
@@ -156,5 +156,49 @@ describe('playlist document', () => {
     const old = mem()
     old.setItem('hifz.full.playlist.v1', JSON.stringify({ v: 1, updatedAt: 3, items: [113, 114], repeat: false, shuffle: false, starterDismissed: false }))
     expect(ids(createPlaylistStore(old).get())).toEqual(['s113', 's114'])
+  })
+})
+
+describe('mergeGuestPlaylist (guest copy signing in to an account)', () => {
+  const acct = (t, ...s) => addItems(emptyPlaylist(), S(...s), t)
+  it('account items first in their order, then the guest items not there yet, de-duplicated by id', () => {
+    const m = mergeGuestPlaylist(acct(900, 18, 36), addItems(emptyPlaylist(), [...S(36, 1), rangeItem(2, 1, 5), ...S(1)], 100), 1000)
+    expect(ids(m)).toEqual(['s18', 's36', 's1', 'r2:1-5'])
+  })
+  it('ignores the guest\'s clearedAt and keeps the account\'s', () => {
+    const guest = clearItems(addItems(emptyPlaylist(), S(1), 500), 600)
+    const m = mergeGuestPlaylist({ ...acct(900, 5), clearedAt: 300 }, guest, 1000)
+    expect(ids(m)).toEqual(['s5'])
+    expect(m.clearedAt).toBe(300)
+  })
+  it('returns the account document untouched when the guest adds nothing', () => {
+    const a = acct(900, 5, 6)
+    expect(mergeGuestPlaylist(a, addItems(emptyPlaylist(), S(6), 50), 1000)).toEqual(a)
+    expect(mergeGuestPlaylist(a, emptyPlaylist(), 1000)).toEqual(a)
+  })
+  it('the union is newer than both documents, so it also wins the server\'s newer-wins merge', () => {
+    const account = acct(900, 5)
+    const m = mergeGuestPlaylist(account, addItems(emptyPlaylist(), S(1), 2000), 1000)
+    expect(m.updatedAt).toBeGreaterThan(900)
+    expect(m.updatedAt).toBeGreaterThanOrEqual(2000)
+    expect(ids(mergePlaylists(account, m))).toEqual(['s5', 's1'])
+    expect(ids(mergePlaylists(m, account))).toEqual(['s5', 's1'])
+    expect(mergeGuestPlaylist(account, addItems(emptyPlaylist(), S(1), 10), 100).updatedAt).toBe(901) // even with slow clocks
+  })
+  it('flags: the account\'s, unless it never saved a list; the guest never wipes them', () => {
+    const accFlags = { ...acct(900, 5), repeat: true }
+    expect(mergeGuestPlaylist(accFlags, { ...addItems(emptyPlaylist(), S(1), 950), repeat: false, shuffle: true }, 1000)).toMatchObject({ repeat: true, shuffle: false })
+    expect(mergeGuestPlaylist(emptyPlaylist(), { ...addItems(emptyPlaylist(), S(1), 950), shuffle: true }, 1000)).toMatchObject({ shuffle: true })
+  })
+  it('does not mutate its inputs and respects the item cap', () => {
+    const a = acct(900, 5)
+    const g = addItems(emptyPlaylist(), S(1), 100)
+    const before = JSON.stringify([a, g])
+    mergeGuestPlaylist(a, g, 1000)
+    expect(JSON.stringify([a, g])).toBe(before)
+    const many = []
+    for (let n = 1; n <= 114; n++) for (let from = 1; from <= 6; from++) many.push(rangeItem(n, from, from + 1))
+    const big = addItems(emptyPlaylist(), many, 50)
+    expect(mergeGuestPlaylist(acct(900, 5), big, 1000).items).toHaveLength(MAX_PLAYLIST_ITEMS)
   })
 })
