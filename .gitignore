@@ -3,3 +3,8 @@ dist
 *.log
 .DS_Store
 public/audio/bismillah/*.mp3
+# nightly-push log and local env/database files
+logs/
+.env
+.env.*
+*.sqlite*
