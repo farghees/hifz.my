@@ -2,10 +2,26 @@
 // a playlist item (a whole surah or an excerpt of one) finishes. Items are { id, kind, surah, from?, to? }
 // (lib/playlistItems.js); the current item is always identified by its id, because one surah can
 // appear several times. No React, no storage — unit tested in playlistLogic.test.js.
-import { itemCovers } from './playlistItems.js'
+import { itemCovers, rangeItem, surahItem } from './playlistItems.js'
 
-/** Suggested starter set (Al-Kahfi, Yasin, Al-Waqi'ah, Al-Mulk) offered when the playlist is empty. */
-export const STARTER = [18, 36, 56, 67]
+/**
+ * The suggested starter playlist offered on an empty list, in this order: the owner's own playlist (Al-Baqarah 285-286,
+ * As-Sajdah, Al-Mulk, Al-Kahf 1-10, Al-Kahf 101-110, Ya-Sin, Al-Waqi'ah, Ad-Dukhan), so a new visitor sees that a playlist can
+ * mix whole surahs and excerpts. A static constant: it never depends on the server or on anyone's account. It is only ever
+ * ADDED by an explicit tap (playlistActions.addStarter), never synced as such.
+ */
+export const STARTER = Object.freeze([rangeItem(2, 285, 286), surahItem(32), surahItem(67), rangeItem(18, 1, 10), rangeItem(18, 101, 110), surahItem(36), surahItem(56), surahItem(44)].map(Object.freeze))
+
+/** Is this list exactly the starter, in order and unchanged (so it is a suggestion the guest accepted, not their own choices)? */
+export const isUntouchedStarter = (items) => items.length === STARTER.length && items.every((it, i) => it.id === STARTER[i].id)
+
+/**
+ * Show the starter card? Only on an empty, not-dismissed list, and for a signed-in visitor only once the first sync is done:
+ * before that the empty list may just be "not pulled yet", and a starter added now would be a newer edit that replaces the
+ * account's real list.
+ */
+export const starterOffered = (playlist, { signedIn = false, syncStatus = 'idle' } = {}) =>
+  playlist.items.length === 0 && !playlist.starterDismissed && (!signedIn || syncStatus === 'synced')
 
 /** Fisher-Yates over a copy. The item with id `first` (if present) is pinned to the front. rng() -> [0,1). */
 export function shuffleOrder(items, rng = Math.random, first = null) {

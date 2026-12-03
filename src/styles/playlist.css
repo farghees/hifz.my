@@ -27,6 +27,8 @@
 .pl-bar .chip-btn { display: inline-flex; align-items: center; gap: 6px; }
 .btn.danger { border-color: var(--danger); color: var(--danger); }
 .pl-summary { font-size: var(--text-sm); }
+.pl-hints { display: grid; gap: var(--space-3); width: 100%; text-align: left; justify-items: start; }
+.pl-tip { margin-top: 0; padding-left: var(--space-3); border-left: 2px solid var(--gold-fill); font-size: var(--text-sm); color: var(--ink-2); max-width: 40rem; }
 .inline-icon { display: inline; vertical-align: -2px; }
 .pl-list { display: grid; gap: var(--space-2); counter-reset: pl; }
 .pl-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'grip star name ar' 'actions actions actions actions'; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); border-radius: var(--r-lg) var(--r-md) var(--r-lg) var(--r-md); border: 1px solid var(--line-soft); background: var(--surface); transition: border-color var(--dur-fast), background var(--dur-fast), opacity var(--dur-fast), transform var(--dur) var(--ease); }

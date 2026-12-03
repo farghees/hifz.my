@@ -59,6 +59,9 @@ export default async function run() {
       await page.goto(noClientId.origin + '/', { waitUntil: 'networkidle' })
       assert(await page.getByRole('button', { name: 'Log masuk dengan Google (akan datang)' }).isDisabled(), 'placeholder stays disabled')
       assert(!gisRequested, 'GIS must not load without a client id')
+      assert((await page.locator('.signin-prompt').count()) === 0, 'no sign-in prompt without a client id')
+      await page.goto(noClientId.origin + '/playlist', { waitUntil: 'networkidle' })
+      assert((await page.locator('.signin-prompt').count()) === 0, 'no sign-in prompt on the playlist without a client id')
       await ctx.close()
     })
 
@@ -80,7 +83,7 @@ export default async function run() {
       await page.goto(withClientId.origin + '/', { waitUntil: 'networkidle' })
       const token = await signToken(withClientId.keys, { sub: 'e2e-user', name: 'Aisyah Test', picture: '' })
       await page.evaluate((t) => { window.__CRED = t }, token)
-      await page.locator('#fake-gis').click()
+      await page.locator('#fake-gis').first().click()
       await page.getByRole('button', { name: 'Log keluar', exact: true }).waitFor({ timeout: 10000 })
       assert((await page.locator('.user-chip').innerText()).includes('Log keluar'), 'signed-in chip')
       assert((await page.getByRole('button', { name: /Log masuk dengan Google/ }).count()) === 0, 'guest button gone')
@@ -104,7 +107,7 @@ export default async function run() {
 
       // log keluar: guest again with an EMPTY browser (progress and bookmarks belong to the account), server data untouched, session gone
       await page.getByRole('button', { name: 'Log keluar', exact: true }).click()
-      await page.locator('#fake-gis').waitFor({ timeout: 10000 })
+      await page.locator('#fake-gis').first().waitFor({ timeout: 10000 })
       const after = await localProgress(page)
       assert(Object.keys(after.surahs).length === 0 && Object.keys(after.bookmarks).length === 0 && after.lastRead === null, 'local progress + bookmarks reset after sign-out: ' + JSON.stringify(after))
       const kept = await serverProgress(withClientId.origin, otherCookie)
@@ -125,7 +128,7 @@ export default async function run() {
         await page.goto(O + '/', { waitUntil: 'networkidle' })
         const token = await signToken(withClientId.keys, { sub, name: 'Aisyah Test', picture: '' })
         await page.evaluate((t) => { window.__CRED = t }, token)
-        await page.locator('#fake-gis').click()
+        await page.locator('#fake-gis').first().click()
       }
 
       // 1) a guest list (even an older one) is UNIONED into the account's: the account's items first, then the guest's
@@ -159,7 +162,7 @@ export default async function run() {
 
       // 4) sign-out removes the account's list from this browser (it belongs to the account, not the browser)
       await a.page.getByRole('button', { name: 'Log keluar', exact: true }).click()
-      await a.page.locator('#fake-gis').waitFor({ timeout: 10000 })
+      await a.page.locator('#fake-gis').first().waitFor({ timeout: 10000 })
       assert(idsOf(await localPlaylist(a.page)) === '', 'local playlist cleared after sign-out: ' + idsOf(await localPlaylist(a.page)))
       assert(idsOf(await serverPlaylist(O, accA)) === 's18,s36,s1,s2,s3,s112', 'the account keeps its list on the server')
       await a.ctx.close()
@@ -175,12 +178,12 @@ export default async function run() {
       const signIn = async (page, sub) => {
         const token = await signToken(withClientId.keys, { sub, name: 'Aisyah Test', picture: '' })
         await page.evaluate((t) => { window.__CRED = t }, token)
-        await page.locator('#fake-gis').click()
+        await page.locator('#fake-gis').first().click()
         await page.getByRole('button', { name: 'Log keluar', exact: true }).waitFor({ timeout: 10000 })
       }
       const signOut = async (page) => {
         await page.getByRole('button', { name: 'Log keluar', exact: true }).click()
-        await page.locator('#fake-gis').waitFor({ timeout: 10000 })
+        await page.locator('#fake-gis').first().waitFor({ timeout: 10000 })
       }
       const accX = await cookieFor('e2e-sw-x')
       const accY = await cookieFor('e2e-sw-y')
@@ -226,7 +229,7 @@ export default async function run() {
       const { page, ctx } = await newPage({ routes: gisStub })
       const signIn = async () => {
         await page.evaluate((t) => { window.__CRED = t }, await signToken(withClientId.keys, { sub: 'e2e-owner', name: 'Aisyah Test', picture: '' }))
-        await page.locator('#fake-gis').click()
+        await page.locator('#fake-gis').first().click()
         await page.getByRole('button', { name: 'Log keluar', exact: true }).waitFor({ timeout: 10000 })
       }
       await page.goto(O + '/', { waitUntil: 'networkidle' })
@@ -234,7 +237,7 @@ export default async function run() {
       await poll(async () => idsOf(await localPlaylist(page)) === 's18,s36,s67,s112', { what: 'account list adopted' })
 
       await page.getByRole('button', { name: 'Log keluar', exact: true }).click()
-      await page.locator('#fake-gis').waitFor({ timeout: 10000 })
+      await page.locator('#fake-gis').first().waitFor({ timeout: 10000 })
       assert(idsOf(await localPlaylist(page)) === '', 'guest starts empty after sign-out')
 
       // the guest hearts surah 1 (newer than the account list: this used to replace it)
@@ -248,12 +251,49 @@ export default async function run() {
       await ctx.close()
     })
 
+    await check('login: guests see the sign-in prompt (home + playlist), it can be dismissed and is gone when signed in; a new device resumes at the account\'s last verse', async () => {
+      const O = withClientId.origin
+      const r = await fetch(O + '/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: O }, body: JSON.stringify({ credential: await signToken(withClientId.keys, { sub: 'e2e-resume' }) }) })
+      const cookie = r.headers.getSetCookie()[0].split(';')[0]
+      await fetch(O + '/api/progress', { method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: O, Cookie: cookie },
+        body: JSON.stringify({ v: 1, updatedAt: Date.now(), lastRead: { surah: 18, ayah: 5, t: Date.now(), via: 'read' }, surahs: {}, bookmarks: {} }) })
+      const { page, ctx } = await newPage({ routes: gisStub })
+      const href = () => page.locator('.continue-link').getAttribute('href')
+
+      await page.goto(O + '/', { waitUntil: 'networkidle' })
+      assert((await page.locator('.signin-prompt-home').count()) === 1, 'guest sees the prompt on the home screen')
+      assert(/Gmail/.test(await page.locator('.signin-prompt-home p').innerText()), 'prompt text: ' + await page.locator('.signin-prompt-home p').innerText())
+      assert((await page.locator('.signin-prompt-home #fake-gis').count()) === 1, 'the prompt carries the real Google sign-in button')
+      assert((await href()) === '/surah/1', 'nothing to continue yet on a new device: ' + await href())
+
+      await page.goto(O + '/playlist', { waitUntil: 'networkidle' })
+      assert((await page.locator('.signin-prompt-playlist').count()) === 1 && (await page.locator('.pl-tip').count()) === 1, 'prompt and excerpt tip side by side in the playlist panel')
+      await page.locator('.signin-prompt-playlist').getByRole('button', { name: 'Tutup' }).click()
+      assert((await page.locator('.signin-prompt-playlist').count()) === 0, 'dismissed')
+      await page.reload({ waitUntil: 'networkidle' })
+      assert((await page.locator('.signin-prompt-playlist').count()) === 0, 'stays dismissed after a reload')
+
+      await page.goto(O + '/', { waitUntil: 'networkidle' })
+      assert((await page.locator('.signin-prompt-home').count()) === 1, 'dismissing one spot leaves the other')
+      await page.evaluate((t) => { window.__CRED = t }, await signToken(withClientId.keys, { sub: 'e2e-resume', name: 'Aisyah Test', picture: '' }))
+      await page.locator('.site-header #fake-gis').click()
+      await page.getByRole('button', { name: 'Log keluar', exact: true }).waitFor({ timeout: 10000 })
+      assert((await page.locator('.signin-prompt').count()) === 0, 'no prompt when signed in')
+      await poll(async () => (await href()) === '/surah/18/5', { what: 'Continue reading points at the account\'s last verse (18:5)' })
+
+      await page.getByRole('button', { name: 'Log keluar', exact: true }).click()
+      await page.locator('#fake-gis').first().waitFor({ timeout: 10000 })
+      assert((await href()) === '/surah/1', 'sign-out resets the resume point of this browser: ' + await href())
+      assert((await page.locator('.signin-prompt-home').count()) === 1, 'prompt is back for the guest')
+      await ctx.close()
+    })
+
     await check('login: a rejected credential leaves the visitor a guest with their progress intact', async () => {
       const { page, ctx } = await newPage({ routes: gisStub })
       await page.goto(withClientId.origin + '/', { waitUntil: 'networkidle' })
       const bad = await signToken(withClientId.keys, {}, { aud: 'someone-else' })
       await page.evaluate((t) => { window.__CRED = t }, bad)
-      await page.locator('#fake-gis').click()
+      await page.locator('#fake-gis').first().click()
       await page.locator('.toast').waitFor({ timeout: 5000 })
       assert(/tidak berjaya/i.test(await page.locator('.toast').innerText()), 'failure toast')
       assert((await page.getByRole('button', { name: 'Log keluar', exact: true }).count()) === 0, 'still a guest')

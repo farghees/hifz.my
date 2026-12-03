@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchDuration, fetchTrack } from '../../lib/api.js'
 import { isRange, itemTitle, rangeDurationMs, rangeText } from '../../lib/playlistItems.js'
-import { formatDuration, STARTER, totalDuration } from '../../lib/playlistLogic.js'
+import { formatDuration, STARTER, starterOffered, totalDuration } from '../../lib/playlistLogic.js'
 import { useChapters } from '../../hooks/useData.jsx'
 import { ayahParam } from '../../lib/excerpt.js'
+import { useAuth } from '../../hooks/useAuth.jsx'
 import { usePlayer } from '../../hooks/usePlayer.jsx'
 import { usePlaylist, usePlaylistActions } from '../../hooks/usePlaylist.js'
 import { useSettings } from '../../hooks/useSettings.jsx'
@@ -12,6 +13,7 @@ import { useLang, useT } from '../../i18n/I18nContext.jsx'
 import { surahMeaning } from '../../i18n/meaning.js'
 import { ArrowDown, ArrowUp, Grip, ListMusic, Play, Shuffle, Trash } from '../Icons.jsx'
 import { Repeat } from '../Icons.jsx'
+import SignInPrompt from '../SignInPrompt.jsx'
 import StarBadge from '../StarBadge.jsx'
 import { useToast } from '../Toast.jsx'
 
@@ -45,6 +47,7 @@ export default function PlaylistPanel() {
   const { settings } = useSettings()
   const { plMode, plItem, playPlaylist, toggle } = usePlayer()
   const toast = useToast()
+  const { user, syncStatus } = useAuth()
   const [drag, setDrag] = useState({ from: null, over: null })
   const [confirmClear, setConfirmClear] = useState(false)
   const durations = useDurations(pl.items, settings.reciterId)
@@ -53,18 +56,26 @@ export default function PlaylistPanel() {
   const nameOf = (id) => chapters.find((c) => c.id === id)
   useEffect(() => { if (!confirmClear) return; const t = setTimeout(() => setConfirmClear(false), 4000); return () => clearTimeout(t) }, [confirmClear])
 
+  const hints = (
+    <div className="pl-hints">
+      <p className="pl-tip">{t('pl.tip')}</p>
+      <SignInPrompt spot="playlist" />
+    </div>
+  )
+
   if (!pl.items.length) {
     return (
       <div className="pl-empty">
+        {hints}
         <ListMusic width={36} height={36} />
         <h2>{t('pl.emptyTitle')}</h2>
         <p className="muted">{t('pl.emptyText')}</p>
-        {!pl.starterDismissed && (
+        {starterOffered(pl, { signedIn: Boolean(user), syncStatus }) && (
           <div className="pl-starter">
             <p className="eyebrow">{t('pl.starterTitle')}</p>
-            <ul>{STARTER.map((id) => <li key={id}><StarBadge n={id} small />{nameOf(id)?.name}</li>)}</ul>
+            <ul>{STARTER.map((item) => <li key={item.id}><StarBadge n={item.surah} small />{itemTitle(item, nameOf(item.surah)?.name, t)}</li>)}</ul>
             <div className="pl-starter-actions">
-              <button className="btn primary" onClick={() => { act.addSurahs(STARTER); toast(t('pl.starterAdded')) }}>{t('pl.starterAdd')}</button>
+              <button className="btn primary" onClick={() => { act.addStarter(); toast(t('pl.starterAdded')) }}>{t('pl.starterAdd')}</button>
               <button className="btn" onClick={act.dismissStarter}>{t('pl.starterNo')}</button>
             </div>
           </div>
@@ -77,6 +88,7 @@ export default function PlaylistPanel() {
   const drop = (to) => { if (drag.from != null && to != null) act.move(drag.from, to); setDrag({ from: null, over: null }) }
   return (
     <div className="pl">
+      {hints}
       <div className="pl-bar">
         <button className="btn primary" onClick={() => playPlaylist()}><Play width={18} height={18} /> {t('pl.playAll')}</button>
         <button className={'chip-btn' + (pl.shuffle ? ' on' : '')} aria-pressed={pl.shuffle} onClick={() => act.setShuffle(!pl.shuffle)}><Shuffle width={16} height={16} /> {t('pl.shuffle')}</button>

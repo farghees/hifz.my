@@ -30,6 +30,9 @@ export default {
 
   // ---- sign in
   'auth.signIn': 'Log masuk dengan Google',
+  'auth.prompt': 'Log masuk dengan Google (Gmail) untuk menyimpan senarai main dan menyambung bacaan dari surah dan ayat terakhir anda, di mana-mana peranti.',
+  'auth.promptLabel': 'Log masuk untuk menyimpan senarai main dan menyambung bacaan',
+  'auth.promptDismiss': 'Tutup',
   'auth.signInSoon': 'Log masuk dengan Google (akan datang)',
   'auth.signInSoonShort': 'Google · akan datang',
   'auth.signInShort': 'Log masuk',
@@ -154,6 +157,7 @@ export default {
   'pl.eyebrow': 'Senarai',
   'pl.title': 'Senarai Main',
   'pl.lead': 'Susun surah kegemaran anda dan dengar berturut-turut.',
+  'pl.tip': 'Petua: anda boleh menambah sebahagian surah sahaja, cth. Al-Baqarah 285–286. Buka surah, ketik ikon Simpan petikan di sebelah ayat, pilih Dari ayat dan Hingga ayat, kemudian Tambah ke Senarai Main.',
   'pl.emptyTitle': 'Senarai Main anda kosong',
   'pl.emptyText': 'Ketik ikon hati pada mana-mana surah untuk menambahnya, atau mulakan dengan set cadangan.',
   'pl.starterTitle': 'Set cadangan',

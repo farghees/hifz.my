@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { rangeItem, surahItem } from './playlistItems.js'
 import { makeT } from '../i18n/translate.js'
-import { buildOrder, decideAfterEnded, formatDuration, itemContaining, positionIn, shuffleOrder, stepOrder, STARTER, totalDuration } from './playlistLogic.js'
+import { buildOrder, decideAfterEnded, formatDuration, isUntouchedStarter, itemContaining, positionIn, shuffleOrder, starterOffered, stepOrder, STARTER, totalDuration } from './playlistLogic.js'
+import { sanitizePlaylist } from '../playlist.js'
 
 // deterministic rng (mulberry32)
 const seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
@@ -24,7 +25,36 @@ describe('order + shuffle', () => {
   it('shuffle ignores a current that is not in the list', () => {
     expect(shuffleOrder(items, seeded(1), 'nope')).toHaveLength(5)
   })
-  it('starter set is 18, 36, 56, 67', () => { expect(STARTER).toEqual([18, 36, 56, 67]) })
+})
+
+describe('starter playlist (the owner\'s list, hardcoded)', () => {
+  it('is exactly this ordered list: 2:285-286, 32, 67, 18:1-10, 18:101-110, 36, 56, 44', () => {
+    expect(STARTER.map((i) => i.id)).toEqual(['r2:285-286', 's32', 's67', 'r18:1-10', 'r18:101-110', 's36', 's56', 's44'])
+    expect(STARTER.filter((i) => i.kind === 'surah')).toHaveLength(5)
+    expect(STARTER.filter((i) => i.kind === 'range')).toHaveLength(3) // "5 surahs · 3 excerpts"
+  })
+  it('is a clean document: every item survives sanitize unchanged, no duplicates, and it is frozen (nothing can edit it by accident)', () => {
+    const p = sanitizePlaylist({ updatedAt: 1, items: STARTER })
+    expect(p.items).toEqual(STARTER)
+    expect(new Set(STARTER.map((i) => i.id)).size).toBe(STARTER.length)
+    expect(Object.isFrozen(STARTER) && STARTER.every(Object.isFrozen)).toBe(true)
+  })
+  it('isUntouchedStarter: only the whole list in the same order', () => {
+    expect(isUntouchedStarter([...STARTER])).toBe(true)
+    expect(isUntouchedStarter(STARTER.slice(0, 7))).toBe(false)
+    expect(isUntouchedStarter([...STARTER].reverse())).toBe(false)
+    expect(isUntouchedStarter([...STARTER, { id: 's1', kind: 'surah', surah: 1 }])).toBe(false)
+    expect(isUntouchedStarter([])).toBe(false)
+  })
+  it('starterOffered: empty and not dismissed; a signed-in visitor only after the first sync finished', () => {
+    const empty = { items: [], starterDismissed: false }
+    expect(starterOffered(empty)).toBe(true)
+    expect(starterOffered({ ...empty, starterDismissed: true })).toBe(false)
+    expect(starterOffered({ ...empty, items: [...STARTER] })).toBe(false)
+    for (const syncStatus of ['idle', 'syncing', 'error']) expect(starterOffered(empty, { signedIn: true, syncStatus })).toBe(false)
+    expect(starterOffered(empty, { signedIn: true, syncStatus: 'synced' })).toBe(true)
+    expect(starterOffered(empty, { signedIn: false, syncStatus: 'syncing' })).toBe(true)
+  })
 })
 
 describe('stepOrder (next / prev at the edges, by item id)', () => {

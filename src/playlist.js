@@ -10,6 +10,7 @@
 // v1 stored `items: [surahId, ...]`; sanitizePlaylist() migrates that on load/merge (same storage key),
 // so nobody loses their list and an old device's document still merges.
 import { createDocStore } from './lib/docStore.js'
+import { isUntouchedStarter } from './lib/playlistLogic.js'
 import { sanitizeItem, surahItem } from './lib/playlistItems.js'
 import { readJson, safeStorage, writeJson } from './lib/storage.js'
 
@@ -99,11 +100,15 @@ export function mergePlaylists(a, b) {
  * at MAX_PLAYLIST_ITEMS. The guest's clearedAt is ignored (a guest emptying the list is not an instruction to empty the
  * account). Flags are the account's, except that an account which never saved a list (updatedAt 0) takes the guest's.
  * When something is added, updatedAt goes above both documents so the union also wins the server's newer-wins merge.
+ * Exception: a guest list that is exactly the untouched starter (lib/playlistLogic.js STARTER) is a suggestion the guest accepted,
+ * not their own choices. An account that already has a list (updatedAt > 0) ignores it, so the starter can neither duplicate nor
+ * bring back items the account removed; an account that never saved a list takes it as its list.
  * Argument order is (account, guest): the sync passes (local, remote), so it calls this as (remote, local).
  */
 export function mergeGuestPlaylist(account, guest, now = Date.now()) {
   const acc = sanitizePlaylist(account)
   const g = sanitizePlaylist(guest)
+  if (acc.updatedAt > 0 && isUntouchedStarter(g.items)) return acc
   const have = new Set(acc.items.map((i) => i.id))
   const extra = g.items.filter((i) => !have.has(i.id) && have.add(i.id))
   const takeFlags = acc.updatedAt === 0 && (g.repeat || g.shuffle || g.starterDismissed)

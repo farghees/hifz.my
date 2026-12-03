@@ -31,6 +31,9 @@ export default {
 
   // ---- sign in
   'auth.signIn': 'Sign in with Google',
+  'auth.prompt': 'Sign in with Google (Gmail) to save your playlist and continue from the last surah and verse you read, on any device.',
+  'auth.promptLabel': 'Sign in to save your playlist and resume reading',
+  'auth.promptDismiss': 'Dismiss',
   'auth.signInSoon': 'Sign in with Google (coming soon)',
   'auth.signInSoonShort': 'Google · coming soon',
   'auth.signInShort': 'Sign in',
@@ -155,6 +158,7 @@ export default {
   'pl.eyebrow': 'Playlist',
   'pl.title': 'Playlist',
   'pl.lead': 'Arrange your favourite surahs and listen to them one after another.',
+  'pl.tip': 'Tip: you can add just part of a surah, e.g. Al-Baqarah 285–286. Open a surah, tap the Save excerpt icon beside a verse, choose From and To verse, then Add to Playlist.',
   'pl.emptyTitle': 'Your playlist is empty',
   'pl.emptyText': 'Tap the heart icon on any surah to add it, or start with the suggested set.',
   'pl.starterTitle': 'Suggested set',

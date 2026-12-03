@@ -77,3 +77,11 @@
   .hero-ar { right: 6%; bottom: 34px; opacity: 0.2; }
 }
 @media (min-width: 1100px) { .hero-panel { padding: var(--space-8) var(--space-8) calc(var(--space-8) + 8px); } }
+
+/* guest-only "sign in with Google to save your playlist / resume on any device" (components/SignInPrompt.jsx) */
+.signin-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border: 1px dashed var(--gold-fill); border-radius: var(--r-md); background: var(--surface); color: var(--ink-2); font-size: var(--text-sm); max-width: 40rem; }
+.signin-prompt p { flex: 1 1 16rem; margin: 0; }
+.signin-prompt-actions { display: flex; align-items: center; gap: var(--space-2); }
+.signin-prompt-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.signin-prompt-x:hover, .signin-prompt-x:focus-visible { color: var(--ink); background: var(--wash); }
+.signin-prompt-home { margin: 0 var(--space-5) var(--space-4); max-width: none; }

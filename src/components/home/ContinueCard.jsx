@@ -5,6 +5,7 @@ import { useProgress } from '../../hooks/useProgress.js'
 import { totals } from '../../progress.js'
 import { TOTAL_AYAHS } from '../../lib/indexes.js'
 import { ChevronRight } from '../Icons.jsx'
+import SignInPrompt from '../SignInPrompt.jsx'
 
 const pct = (n) => `${Math.min(100, (n / TOTAL_AYAHS) * 100).toFixed(1)}%`
 
@@ -43,6 +44,7 @@ export default function ContinueCard() {
           </div>
         ))}
       </dl>
+      <SignInPrompt spot="home" />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import {
   sanitizePlaylist, setRepeat, setShuffle, toggleSurah,
 } from './playlist.js'
 import { rangeItem, surahItem } from './lib/playlistItems.js'
+import { STARTER } from './lib/playlistLogic.js'
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) } }
 const S = (...ids) => ids.map(surahItem)
@@ -200,5 +201,35 @@ describe('mergeGuestPlaylist (guest copy signing in to an account)', () => {
     for (let n = 1; n <= 114; n++) for (let from = 1; from <= 6; from++) many.push(rangeItem(n, from, from + 1))
     const big = addItems(emptyPlaylist(), many, 50)
     expect(mergeGuestPlaylist(acct(900, 5), big, 1000).items).toHaveLength(MAX_PLAYLIST_ITEMS)
+  })
+})
+
+describe('the starter never leaks into an account through the guest merge', () => {
+  const starterGuest = (t = 500) => addItems(emptyPlaylist(), [...STARTER], t)
+  it('an untouched starter is ignored by an account that already has a list: nothing duplicated, nothing revived', () => {
+    // the account removed Ad-Dukhan (44) and Ya-Sin (36) on purpose
+    const account = addItems(emptyPlaylist(), [rangeItem(2, 285, 286), surahItem(32), surahItem(67)], 900)
+    const m = mergeGuestPlaylist(account, starterGuest(5000), 1000)
+    expect(m).toEqual(account)
+    expect(ids(m)).toEqual(['r2:285-286', 's32', 's67'])
+  })
+  it('also for an account that deliberately emptied its list', () => {
+    const account = { ...emptyPlaylist(), updatedAt: 900, clearedAt: 900 }
+    expect(ids(mergeGuestPlaylist(account, starterGuest(), 1000))).toEqual([])
+  })
+  it('an account that never saved a list takes the accepted starter as its list', () => {
+    expect(ids(mergeGuestPlaylist(emptyPlaylist(), starterGuest(), 1000))).toEqual(STARTER.map((i) => i.id))
+  })
+  it('once the guest changed the starter at all (added one surah) it is their own list and is unioned in full', () => {
+    const account = addItems(emptyPlaylist(), S(5), 900)
+    const guest = addItems(starterGuest(), S(1), 600)
+    expect(ids(mergeGuestPlaylist(account, guest, 1000))).toEqual(['s5', ...STARTER.map((i) => i.id), 's1'])
+  })
+  it('an item both have is never doubled, whatever the order', () => {
+    const account = addItems(emptyPlaylist(), [surahItem(67), rangeItem(18, 1, 10)], 900)
+    const guest = addItems(starterGuest(), S(1), 600)
+    const out = ids(mergeGuestPlaylist(account, guest, 1000))
+    expect(new Set(out).size).toBe(out.length)
+    expect(out.slice(0, 2)).toEqual(['s67', 'r18:1-10'])
   })
 })

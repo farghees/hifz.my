@@ -30,6 +30,9 @@ export default {
 
   // ---- sign in
   'auth.signIn': 'Masuk dengan Google',
+  'auth.prompt': 'Masuk dengan Google (Gmail) untuk menyimpan daftar putar dan melanjutkan dari surah dan ayat terakhir yang Anda baca, di perangkat mana pun.',
+  'auth.promptLabel': 'Masuk untuk menyimpan daftar putar dan melanjutkan bacaan',
+  'auth.promptDismiss': 'Tutup',
   'auth.signInSoon': 'Masuk dengan Google (segera hadir)',
   'auth.signInSoonShort': 'Google · segera hadir',
   'auth.signInShort': 'Masuk',
@@ -154,6 +157,7 @@ export default {
   'pl.eyebrow': 'Daftar',
   'pl.title': 'Daftar Putar',
   'pl.lead': 'Susun surah favorit Anda dan dengarkan secara berurutan.',
+  'pl.tip': 'Tips: Anda bisa menambahkan sebagian surah saja, mis. Al-Baqarah 285–286. Buka surah, ketuk ikon Simpan kutipan di samping ayat, pilih Dari ayat dan Sampai ayat, lalu Tambahkan ke Daftar Putar.',
   'pl.emptyTitle': 'Daftar Putar Anda kosong',
   'pl.emptyText': 'Ketuk ikon hati pada surah mana pun untuk menambahkannya, atau mulai dengan set saran.',
   'pl.starterTitle': 'Set saran',

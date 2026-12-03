@@ -6,6 +6,7 @@ import { createProgressStore, emptyProgress, markAyahs, mergeProgress, setBookma
 import { ApiError } from './authApi.js'
 import { GUEST, PLAYLIST_OWNER_KEY, PROGRESS_OWNER_KEY, ownerFor, readOwner } from './owner.js'
 import { rangeItem, surahItem } from './playlistItems.js'
+import { STARTER } from './playlistLogic.js'
 import { clearLocalPlaylist, createPlaylistSync } from './syncPlaylist.js'
 import { clearLocalProgress, createProgressSync } from './syncProgress.js'
 
@@ -289,5 +290,108 @@ describe('progress + bookmarks follow the same rules', () => {
     expect(surahStats(acc.progress, 2).read).toBe(23)
     expect(surahStats(acc.progress, 3).read).toBe(5)
     expect(acc.progress.bookmarks['18:5']).toBeTruthy()
+  })
+})
+
+describe('the starter and account sync', () => {
+  const starterIds = STARTER.map((i) => i.id)
+  const addStarter = (b, t = 5000) => b.playlist.update((p) => addItems(p, [...STARTER], t))
+
+  it("a guest who accepted the starter and signs in to an account that has its own list: the account's list is untouched", async () => {
+    const mine = addItems(emptyPlaylist(), [rangeItem(2, 285, 286), surahItem(67), surahItem(1)], 900) // 36, 44, ... removed by the owner earlier
+    const acc = account(mine)
+    const b = browser()
+    addStarter(b)
+    await b.signIn(acc, 'A')
+    expect(ids(acc.playlist)).toEqual(['r2:285-286', 's67', 's1'])
+    expect(acc.playlist.updatedAt).toBe(900) // not even rewritten
+    expect(ids(b.playlist.get())).toEqual(['r2:285-286', 's67', 's1'])
+  })
+
+  it('a new account (never saved a list) gets the accepted starter, once, in order, and the server agrees', async () => {
+    const acc = account()
+    const b = browser()
+    addStarter(b)
+    await b.signIn(acc, 'A')
+    expect(ids(acc.playlist)).toEqual(starterIds)
+    b.syncs.forEach((s) => s.stop())
+    await b.signIn(acc, 'A') // a reload: no duplicates
+    expect(ids(acc.playlist)).toEqual(starterIds)
+  })
+
+  it('signed in, an empty account list: the starter is added as a normal edit and syncs like one', async () => {
+    const acc = account()
+    const b = browser()
+    await b.signIn(acc, 'A')
+    b.playlist.update((p) => addItems(p, [...STARTER], 5000))
+    await vi.advanceTimersByTimeAsync(3100)
+    expect(ids(acc.playlist)).toEqual(starterIds)
+    b.syncs.forEach((s) => s.stop())
+  })
+
+  it("sign-out does not take the starter (or anything) from the account, and a signed-out starter is a guest copy again", async () => {
+    const acc = account(addItems(emptyPlaylist(), STARTER.slice(0, 3), 900))
+    const b = browser()
+    await b.signIn(acc, 'A')
+    b.signOut()
+    expect(ids(acc.playlist)).toEqual(starterIds.slice(0, 3))
+    addStarter(b)
+    await b.signIn(acc, 'A')
+    expect(ids(acc.playlist)).toEqual(starterIds.slice(0, 3)) // the untouched starter does not resurrect the 5 the account does not have
+  })
+})
+
+describe('resume point (progress.lastRead) follows the account', () => {
+  const read = (b) => b.progress.get().lastRead
+  const lastRead = (surah, ayah, t) => ({ ...emptyProgress(), updatedAt: t, lastRead: { surah, ayah, t, via: 'read' } })
+
+  it('a new device (empty guest copy) signs in and resumes at the account\'s last surah and verse', async () => {
+    const acc = account(emptyPlaylist(), lastRead(18, 5, 900))
+    const b = browser()
+    await b.signIn(acc, 'A')
+    expect(read(b)).toMatchObject({ surah: 18, ayah: 5 })
+  })
+
+  it('the more recent of the two devices wins, in both directions, and the other device gets it on its next pull', async () => {
+    const acc = account(emptyPlaylist(), lastRead(18, 5, 900))
+    const phone = browser({ owner: 'A' })
+    phone.progress.update((p) => ({ ...p, lastRead: { surah: 67, ayah: 3, t: 2000, via: 'listen' }, updatedAt: 2000 }))
+    await phone.signIn(acc, 'A')
+    expect(read(phone)).toMatchObject({ surah: 67, ayah: 3 })
+    expect(acc.progress.lastRead).toMatchObject({ surah: 67, ayah: 3 })
+    const laptop = browser({ owner: 'A' })
+    laptop.progress.update((p) => ({ ...p, lastRead: { surah: 2, ayah: 1, t: 1000, via: 'read' }, updatedAt: 1000 })) // older
+    await laptop.signIn(acc, 'A')
+    expect(read(laptop)).toMatchObject({ surah: 67, ayah: 3 })
+    phone.syncs.forEach((s) => s.stop())
+    laptop.syncs.forEach((s) => s.stop())
+  })
+
+  it('a guest who read something before signing in keeps it when it is newer, and the account keeps its own when it is newer', async () => {
+    const a1 = account(emptyPlaylist(), lastRead(18, 5, 900))
+    const g1 = browser()
+    g1.progress.update((p) => ({ ...p, lastRead: { surah: 36, ayah: 9, t: 5000, via: 'read' }, updatedAt: 5000 }))
+    await g1.signIn(a1, 'A')
+    expect(read(g1)).toMatchObject({ surah: 36, ayah: 9 })
+    const a2 = account(emptyPlaylist(), lastRead(18, 5, 9000))
+    const g2 = browser()
+    g2.progress.update((p) => ({ ...p, lastRead: { surah: 36, ayah: 9, t: 5000, via: 'read' }, updatedAt: 5000 }))
+    await g2.signIn(a2, 'A')
+    expect(read(g2)).toMatchObject({ surah: 18, ayah: 5 })
+  })
+
+  it('it is not left behind for the next account or guest: sign-out clears it, another account never inherits it', async () => {
+    const accA = account(emptyPlaylist(), lastRead(18, 5, 900))
+    const accB = account()
+    const b = browser()
+    await b.signIn(accA, 'A')
+    b.signOut()
+    expect(read(b)).toBeNull()
+    await b.signIn(accA, 'A')
+    expect(read(b)).toMatchObject({ surah: 18, ayah: 5 })
+    b.syncs.forEach((s) => s.stop()) // session lost without a sign-out
+    await b.signIn(accB, 'B')
+    expect(read(b)).toBeNull()
+    expect(accB.progress.lastRead).toBeNull()
   })
 })
