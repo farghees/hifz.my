@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addItems, clearItems, createPlaylistStore, emptyPlaylist, mergePlaylists, setRepeat, setShuffle } from '../playlist.js'
+import { PLAYLIST_KEY, addItems, clearItems, createPlaylistStore, emptyPlaylist, mergePlaylists, setRepeat, setShuffle } from '../playlist.js'
 import { rangeItem, surahItem } from './playlistItems.js'
 import { ApiError, createApi } from './authApi.js'
 import { REFRESH_MIN_INTERVAL_MS, combineStatus, sameDoc } from './syncProgress.js'
-import { createPlaylistSync } from './syncPlaylist.js'
+import { clearLocalPlaylist, createPlaylistSync } from './syncPlaylist.js'
 
 const mem = () => {
   const m = new Map()
@@ -370,5 +370,88 @@ describe('refresh() on focus', () => {
     release()
     await vi.advanceTimersByTimeAsync(10)
     sync.stop()
+  })
+})
+
+describe('playlist: sign-out and account switch on one browser', () => {
+  // One browser = one store (like usePlaylist.js). X's list is the most recently edited one; Y's is older.
+  const browser = () => {
+    const storage = mem()
+    return { storage, store: createPlaylistStore(storage) }
+  }
+  const signIn = async (store, server) => {
+    const sync = createPlaylistSync({ store, api: server.api })
+    await sync.start()
+    return sync
+  }
+
+  it('WITHOUT a reset the previous account\'s list leaks into the next account and overwrites it (the reported bug)', async () => {
+    const { store } = browser()
+    const x = fakeServer(list(900, 18, 36))
+    const y = fakeServer(list(100, 5))
+    ;(await signIn(store, x)).stop() // sign out, the old behaviour: the store is simply left as it is
+    const sy = await signIn(store, y)
+    expect(ids(y.doc)).toEqual(['s18', 's36']) // Y's own list is gone, replaced by X's
+    sy.stop()
+  })
+
+  it('after clearLocalPlaylist the next account keeps and sees only its own list, and its server copy is untouched', async () => {
+    const { store } = browser()
+    const x = fakeServer(list(900, 18, 36))
+    const y = fakeServer(list(100, 5))
+    const sx = await signIn(store, x)
+    expect(ids(store.get())).toEqual(['s18', 's36'])
+    sx.stop()
+    clearLocalPlaylist(store)
+    expect(ids(store.get())).toEqual([])
+
+    const sy = await signIn(store, y)
+    expect(ids(store.get())).toEqual(['s5'])
+    expect(ids(y.doc)).toEqual(['s5'])
+    expect(ids(x.doc)).toEqual(['s18', 's36'])
+    sy.stop()
+  })
+
+  it('the same account signing back in gets its list back: the reset is not a deliberate clear and never wipes the server list', async () => {
+    const { store } = browser()
+    const x = fakeServer(list(900, 18, 36))
+    const sx = await signIn(store, x)
+    sx.stop()
+    clearLocalPlaylist(store)
+    expect(store.get().clearedAt).toBe(0)
+    expect(store.get().updatedAt).toBe(0)
+
+    const sx2 = await signIn(store, x)
+    expect(ids(store.get())).toEqual(['s18', 's36'])
+    expect(ids(x.doc)).toEqual(['s18', 's36'])
+    sx2.stop()
+  })
+
+  it('the reset reaches localStorage immediately (no debounce), and an account with no list starts empty rather than inheriting one', async () => {
+    const { store, storage } = browser()
+    const x = fakeServer(list(900, 18, 36))
+    ;(await signIn(store, x)).stop()
+    store.flush()
+    expect(JSON.parse(storage.getItem(PLAYLIST_KEY)).items).toHaveLength(2)
+    clearLocalPlaylist(store)
+    expect(JSON.parse(storage.getItem(PLAYLIST_KEY)).items).toEqual([]) // no timer advanced: written synchronously
+    expect(ids(createPlaylistStore(storage).get())).toEqual([]) // a reload sees a clean guest list
+
+    const fresh = fakeServer() // account Z has never saved a list
+    const sz = await signIn(store, fresh)
+    expect(ids(store.get())).toEqual([])
+    expect(ids(fresh.doc)).toEqual([])
+    sz.stop()
+  })
+
+  it('the reset does not push: a stopped sync sends nothing for it', async () => {
+    const { store } = browser()
+    const x = fakeServer(list(900, 18))
+    const sx = await signIn(store, x)
+    const puts = x.puts.length
+    sx.stop()
+    clearLocalPlaylist(store)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(x.puts).toHaveLength(puts)
   })
 })

@@ -3,7 +3,7 @@ import { useToast } from '../components/Toast.jsx'
 import { useT } from '../i18n/I18nContext.jsx'
 import { api } from '../lib/authApi.js'
 import { combineStatus, createProgressSync } from '../lib/syncProgress.js'
-import { createPlaylistSync } from '../lib/syncPlaylist.js'
+import { clearLocalPlaylist, createPlaylistSync } from '../lib/syncPlaylist.js'
 import { playlistStore } from './usePlaylist.js'
 import { progressStore } from './useProgress.js'
 
@@ -78,6 +78,7 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     await Promise.all(syncsRef.current.map((s) => s.flush().catch(() => {}))) // best effort: hand over what is pending first
     stopSyncs()
+    clearLocalPlaylist(playlistStore) // the list stays with the account (on the server); the next account / guest must not see it
     await api.logout().catch(() => {})
     setUser(null)
     setSyncStatus('idle')

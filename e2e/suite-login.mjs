@@ -155,11 +155,56 @@ export default async function run() {
       assert(idsOf(await localPlaylist(c.page)) === 's67', 'guest list kept locally')
       await c.ctx.close()
 
-      // 4) sign-out keeps the local copy (same as progress)
+      // 4) sign-out removes the account's list from this browser (it belongs to the account, not the browser)
       await a.page.getByRole('button', { name: 'Log keluar', exact: true }).click()
       await a.page.locator('#fake-gis').waitFor({ timeout: 10000 })
-      assert(idsOf(await localPlaylist(a.page)) === 's18,s36,s112', 'local playlist kept after sign-out')
+      assert(idsOf(await localPlaylist(a.page)) === '', 'local playlist cleared after sign-out: ' + idsOf(await localPlaylist(a.page)))
+      assert(idsOf(await serverPlaylist(O, accA)) === 's18,s36,s112', 'the account keeps its list on the server')
       await a.ctx.close()
+    })
+
+    await check('login: each account sees its own playlist on a shared browser (sign-out, then another account signs in)', async () => {
+      const O = withClientId.origin
+      const cookieFor = async (sub) => {
+        const r = await fetch(O + '/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: O }, body: JSON.stringify({ credential: await signToken(withClientId.keys, { sub }) }) })
+        return r.headers.getSetCookie()[0].split(';')[0]
+      }
+      const putPlaylist = (cookie, doc) => fetch(O + '/api/playlist', { method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: O, Cookie: cookie }, body: JSON.stringify(doc) })
+      const signIn = async (page, sub) => {
+        const token = await signToken(withClientId.keys, { sub, name: 'Aisyah Test', picture: '' })
+        await page.evaluate((t) => { window.__CRED = t }, token)
+        await page.locator('#fake-gis').click()
+        await page.getByRole('button', { name: 'Log keluar', exact: true }).waitFor({ timeout: 10000 })
+      }
+      const signOut = async (page) => {
+        await page.getByRole('button', { name: 'Log keluar', exact: true }).click()
+        await page.locator('#fake-gis').waitFor({ timeout: 10000 })
+      }
+      const accX = await cookieFor('e2e-sw-x')
+      const accY = await cookieFor('e2e-sw-y')
+      await putPlaylist(accX, plDoc(Date.now(), 18, 36)) // X's list is the most recently edited one
+      await putPlaylist(accY, plDoc(1000, 5))
+
+      const { page, ctx } = await newPage({ routes: gisStub })
+      await page.goto(O + '/', { waitUntil: 'networkidle' })
+      await signIn(page, 'e2e-sw-x')
+      await poll(async () => idsOf(await localPlaylist(page)) === 's18,s36', { what: 'X list adopted' })
+
+      await signOut(page)
+      assert(idsOf(await localPlaylist(page)) === '', 'X list must not stay behind for the next visitor: ' + idsOf(await localPlaylist(page)))
+
+      await signIn(page, 'e2e-sw-x') // the same account again: its list comes back from the server, nothing was wiped there
+      await poll(async () => idsOf(await localPlaylist(page)) === 's18,s36', { what: 'X list restored after signing back in' })
+      await new Promise((r) => setTimeout(r, 1500))
+      assert(idsOf(await serverPlaylist(O, accX)) === 's18,s36', 'sign-out + sign-in must not empty X on the server: ' + idsOf(await serverPlaylist(O, accX)))
+      await signOut(page)
+
+      await signIn(page, 'e2e-sw-y')
+      await poll(async () => idsOf(await localPlaylist(page)) === 's5', { what: "Y sees their own list, not X's" })
+      await new Promise((r) => setTimeout(r, 1500)) // let any (wrong) push of Y's merge settle
+      assert(idsOf(await serverPlaylist(O, accY)) === 's5', 'Y server list untouched by X: ' + idsOf(await serverPlaylist(O, accY)))
+      assert(idsOf(await serverPlaylist(O, accX)) === 's18,s36', 'X server list untouched by Y: ' + idsOf(await serverPlaylist(O, accX)))
+      await ctx.close()
     })
 
     await check('login: a rejected credential leaves the visitor a guest with their progress intact', async () => {
