@@ -32,7 +32,7 @@ export default function TajweedPopover({ tip, onClose }) {
 
   return createPortal(
     <div ref={ref} className="tj-pop" role="dialog" aria-label={t(`tajweed.rule.${key}.label`)} style={pos ?? { visibility: 'hidden' }}>
-      <span className={`tj-sw tj-${tip.code}`} lang="ar" aria-hidden="true">ن</span>
+      <b className={`tj-dot tj-${tip.code}`} aria-hidden="true" />
       <span className="tj-name"><b>{t(`tajweed.rule.${key}.label`)}</b><small>{t(`tajweed.rule.${key}.hint`)}</small></span>
       <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}><Close /></button>
     </div>,

@@ -349,7 +349,7 @@ export default {
   'tajweed.rule.madda_normal.label': 'Natural madd',
   'tajweed.rule.madda_normal.hint': 'Madd tabi’i: 2 counts',
   'tajweed.rule.madda_permissible.label': 'Permissible madd',
-  'tajweed.rule.madda_permissible.hint': 'Madd jaiz munfasil / ’arid: 2, 4 or 6 counts',
+  'tajweed.rule.madda_permissible.hint': 'Separated madd (munfasil): 2, 4 or 5 counts; madd ’arid lissukun: 2, 4 or 6 counts',
   'tajweed.rule.madda_obligatory.label': 'Obligatory connected madd',
   'tajweed.rule.madda_obligatory.hint': 'Madd followed by hamzah in the same word: 4–5 counts',
   'tajweed.rule.madda_necessary.label': 'Necessary madd',

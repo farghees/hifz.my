@@ -151,6 +151,7 @@
 
 /* tajweed rule popover (tap a coloured letter): document-positioned by popoverPos, above the player bar */
 .tj-pop { position: absolute; left: 0; top: 0; z-index: 60; width: min(20rem, calc(100vw - 16px)); display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 2px 10px 12px; background: var(--surface-hi); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
+.tj-pop .tj-dot { width: 18px; height: 18px; margin: 3px auto 0; }
 .tj-pop .tj-name small { color: var(--ink-2); font-size: 0.85rem; }
 .tj-pop .icon-btn { width: 36px; height: 36px; margin-top: -4px; }
 .tj-pop .icon-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }

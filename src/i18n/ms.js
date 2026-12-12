@@ -348,7 +348,7 @@ export default {
   'tajweed.rule.madda_normal.label': 'Mad asli',
   'tajweed.rule.madda_normal.hint': 'Mad thabi’i: panjang 2 harakat',
   'tajweed.rule.madda_permissible.label': 'Mad jaiz',
-  'tajweed.rule.madda_permissible.hint': 'Mad jaiz munfasil / ’arid: 2, 4 atau 6 harakat',
+  'tajweed.rule.madda_permissible.hint': 'Mad jaiz munfasil: 2, 4 atau 5 harakat; mad ’arid lissukun: 2, 4 atau 6 harakat',
   'tajweed.rule.madda_obligatory.label': 'Mad wajib muttasil',
   'tajweed.rule.madda_obligatory.hint': 'Mad bertemu hamzah dalam satu perkataan: 4–5 harakat',
   'tajweed.rule.madda_necessary.label': 'Mad lazim',
