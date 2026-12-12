@@ -1,7 +1,5 @@
 import { useT } from '../../i18n/I18nContext.jsx'
-import { TAJWEED_RULES } from '../../lib/tajweed.js'
-
-const GROUPS = ['silent', 'mad', 'nun', 'mim', 'other']
+import { TAJWEED_GROUPS as GROUPS, TAJWEED_RULES } from '../../lib/tajweed.js'
 
 /**
  * Key to the tajweed colours. Every rule is NAMED (colour is never the only signal), and the swatch is the same colour the

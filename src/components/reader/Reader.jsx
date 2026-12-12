@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useChapters, useBlocks } from '../../hooks/useData.jsx'
 import { usePlayer } from '../../hooks/usePlayer.jsx'
 import { useProgress, useProgressActions } from '../../hooks/useProgress.js'
@@ -21,6 +21,9 @@ import ReaderToolbar from './ReaderToolbar.jsx'
 import TajweedLegend from './TajweedLegend.jsx'
 import TajweedPopover from './TajweedPopover.jsx'
 import SurahHeading, { Bismillah } from './SurahHeading.jsx'
+
+// Build-time flag (default off: the chunk is not even built): card with the rules of the upcoming verse while it plays.
+const TajweedPreview = import.meta.env.VITE_TAJWID_PREVIEW === '1' ? lazy(() => import('./TajweedPreview.jsx')) : null
 
 /**
  * Generic reader for any list of ranges (a surah, a juz, a mushaf page).
@@ -153,6 +156,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
       {pager && <ReaderPager {...pager} />}
       <ExcerptDialog target={excerpt} onClose={closeExcerpt} />
       {tip && <TajweedPopover tip={tip} onClose={closeTip} />}
+      {TajweedPreview && settings.tajweed && <Suspense fallback={null}><TajweedPreview rows={tajweed.rows} /></Suspense>}
     </div>
   )
 }

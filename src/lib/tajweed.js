@@ -32,6 +32,9 @@ export const TAJWEED_RULES = [
   { key: 'ghunnah', group: 'other' },
 ]
 
+/** Legend section order (TajweedLegend and the upcoming-verse card list rules in this order, then by rule code). */
+export const TAJWEED_GROUPS = ['silent', 'mad', 'nun', 'mim', 'other']
+
 export const TAJWEED_KEYS = TAJWEED_RULES.map((r) => r.key)
 const CODE_OF = new Map(TAJWEED_KEYS.map((k, i) => [k, i]))
 export const ruleCode = (key) => CODE_OF.get(key)

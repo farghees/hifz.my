@@ -336,6 +336,7 @@ export default {
   'media.albumPlaylist': 'Playlist · Mushaf Hifz',
 
   // ---- tajweed legend
+  'tajweed.next': 'Next verse · {n}', // build flag VITE_TAJWID_PREVIEW
   'tajweed.legend': 'Tajweed colour key',
   'tajweed.group.silent': 'Not pronounced',
   'tajweed.group.mad': 'Mad (prolongation)',

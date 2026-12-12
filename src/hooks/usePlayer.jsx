@@ -42,7 +42,7 @@ const PUBLISH_EVERY_S = 0.25
 const RESTART_AFTER_MS = 2500 // "previous" restarts the ayah if it has been playing longer than this
 
 function createClock() {
-  let s = { t: 0, dur: 0, word: 0, wordMax: 0 }
+  let s = { t: 0, dur: 0, word: 0, wordMax: 0, ch: 0, ayah: 0, from: 0, to: 0 } // ch/ayah/from/to (ms): the ayah window being played, for the tajweed preview
   const subs = new Set()
   return {
     get: () => s,
@@ -107,12 +107,13 @@ export function PlayerProvider({ children, onAutoAdvance }) {
     const c = clock.get()
     const idx = sync.current.idx
     const tMs = audio.currentTime * 1000
-    const seg = idx != null && idx >= 0 ? tr.timings[idx]?.segments : null
+    const win = idx != null && idx >= 0 ? tr.timings[idx] : null
+    const seg = win?.segments
     const word = seg ? findWordIndex(seg, tMs) : 0
     const wordMax = seg?.length ? Math.max(...seg.map((x) => x[0])) : 0
     const dur = Number.isFinite(audio.duration) ? audio.duration : tr.durationMs / 1000
     if (force || word !== c.word || wordMax !== c.wordMax || dur !== c.dur || Math.abs(audio.currentTime - c.t) >= PUBLISH_EVERY_S) {
-      clock.set({ t: audio.currentTime, dur, word, wordMax })
+      clock.set({ t: audio.currentTime, dur, word, wordMax, ch: tr.chapter, ayah: win?.ayah ?? 0, from: win?.from ?? 0, to: win?.to ?? 0 })
     }
   }, [audio, clock])
 
