@@ -75,11 +75,6 @@ export default function SettingsDrawer() {
         <Switch label={t('settings.taawwudh')} hint={t('settings.taawwudhHint')} checked={settings.reciteTaawwudh} onChange={(v) => set({ reciteTaawwudh: v })} />
         <Switch label={t('settings.autoAdvance')} hint={t('settings.autoAdvanceHint')} checked={settings.autoAdvance} onChange={(v) => set({ autoAdvance: v })} />
       </section>
-
-      <section className="set-group">
-        <button className="btn google" disabled aria-disabled="true">{t('auth.signInSoon')}</button>
-        <p className="muted small">{t('settings.localNote')}</p>
-      </section>
     </Modal>
   )
 }

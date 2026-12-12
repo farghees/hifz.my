@@ -81,7 +81,6 @@ export default {
   'settings.taawwudhHint': 'Untuk kutipan daftar putar yang dimulai di tengah surah',
   'settings.autoAdvance': 'Lanjut ke surah berikutnya',
   'settings.autoAdvanceHint': 'Putar surah berikutnya saat surah ini selesai',
-  'settings.localNote': 'Kemajuan Anda untuk sementara hanya disimpan di perangkat ini.',
 
   // ---- jump dialog
   'jump.title': 'Pergi ke',

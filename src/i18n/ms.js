@@ -81,7 +81,6 @@ export default {
   'settings.taawwudhHint': 'Untuk petikan senarai main yang bermula di tengah surah',
   'settings.autoAdvance': 'Terus ke surah seterusnya',
   'settings.autoAdvanceHint': 'Mainkan surah seterusnya apabila yang ini tamat',
-  'settings.localNote': 'Kemajuan anda disimpan pada peranti ini sahaja buat masa ini.',
 
   // ---- jump dialog
   'jump.title': 'Pergi ke',

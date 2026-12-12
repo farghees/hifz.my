@@ -82,7 +82,6 @@ export default {
   'settings.taawwudhHint': 'For a playlist excerpt that starts in the middle of a surah',
   'settings.autoAdvance': 'Continue to the next surah',
   'settings.autoAdvanceHint': 'Play the next surah when this one ends',
-  'settings.localNote': 'Your progress is stored on this device only for now.',
 
   // ---- jump dialog
   'jump.title': 'Jump to',
