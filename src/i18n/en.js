@@ -18,6 +18,8 @@ export default {
   'title.surah': 'Surah',
   'title.playlist': 'Playlist',
   'title.notFound': 'Not found',
+  'title.contributor': 'Contributor',
+  'contributor.special': 'Special Contributors',
 
   // ---- header
   'header.home': 'Mushaf Hifz, home',

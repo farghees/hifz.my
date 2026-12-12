@@ -14,7 +14,7 @@ export default async function run() {
     assert(await g.isDisabled(), 'google button should be disabled')
     const foot = await page.locator('footer').innerText()
     assert(/Quran\.com/.test(foot) && /Quran Foundation API/.test(foot) && /QuranicAudio/.test(foot), 'footer attribution')
-    const hrefs = await page.locator('footer a').evaluateAll((as) => as.map((a) => a.href))
+    const hrefs = await page.locator('footer a[target="_blank"]').evaluateAll((as) => as.map((a) => a.href))
     assert(hrefs.length >= 3 && hrefs.every((h) => h.startsWith('https://')), 'footer links')
     await ctx.close()
   })

@@ -13,6 +13,7 @@ import { SettingsProvider, useSettings } from './hooks/useSettings.jsx'
 import { I18nProvider, useT } from './i18n/I18nContext.jsx'
 import { useShortcuts } from './hooks/useShortcuts.js'
 import { useWakeLock } from './hooks/useWakeLock.js'
+import ContributorPage from './pages/ContributorPage.jsx'
 import Home from './pages/Home.jsx'
 import JuzPage from './pages/JuzPage.jsx'
 import MushafPage from './pages/MushafPage.jsx'
@@ -47,6 +48,7 @@ function Shell() {
             <Route path="/juz/:n" element={<JuzPage />} />
             <Route path="/page/:n" element={<MushafPage />} />
             <Route path="/playlist" element={<PlaylistPage />} />
+            <Route path="/contributor" element={<ContributorPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         ) : status === 'error' ? (

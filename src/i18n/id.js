@@ -17,6 +17,8 @@ export default {
   'title.surah': 'Surah',
   'title.playlist': 'Daftar Putar',
   'title.notFound': 'Tidak ditemukan',
+  'title.contributor': 'Kontributor',
+  'contributor.special': 'Kontributor Khusus',
 
   // ---- header
   'header.home': 'Mushaf Hifz, beranda',

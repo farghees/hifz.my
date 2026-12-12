@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { splitQpc } from '../src/lib/qpc.js'
-import { AFASY, ROOT, SHOTS, activeAyah, assert, audioState, browser, check, consoleErrors, expectUrl, go, newPage, poll } from './helpers.mjs'
+import { AFASY, ROOT, SHOTS, activeAyah, assert, audioState, browser, BASE, check, consoleErrors, expectUrl, go, newPage, poll } from './helpers.mjs'
 
 export default async function run() {
   // =============================== persistence ===============================
@@ -66,7 +66,7 @@ export default async function run() {
 
   await check('no horizontal scroll at 360px on home, surah, deep link, juz, page, mushaf', async () => {
     const bad = []
-    for (const [path, settings] of [['/', null], ['/surah/1', null], ['/surah/2/255', null], ['/juz/30', null], ['/page/604', null], ['/surah/36', { view: 'mushaf' }], ['/surah/1', { arabicSize: 60 }], ['/playlist', null], ['/?tab=playlist', null]]) {
+    for (const [path, settings] of [['/', null], ['/surah/1', null], ['/surah/2/255', null], ['/juz/30', null], ['/page/604', null], ['/surah/36', { view: 'mushaf' }], ['/surah/1', { arabicSize: 60 }], ['/playlist', null], ['/?tab=playlist', null], ['/contributor', null]]) {
       const { page, ctx } = await newPage({ width: 360, height: 740, settings })
       await go(page, path)
       await page.waitForTimeout(400)
@@ -75,6 +75,22 @@ export default async function run() {
       await ctx.close()
     }
     assert(!bad.length, bad.join('; '))
+  })
+
+  await check('/contributor deep link (Malay): title, heading, 5 ordered names; footer link reaches it', async () => {
+    const { page, ctx } = await newPage()
+    await page.goto(BASE + '/contributor', { waitUntil: 'networkidle' })
+    await page.waitForSelector('.contributors')
+    assert((await page.locator('h1').innerText()) === 'Penyumbang', 'h1')
+    assert((await page.locator('h2').innerText()) === 'Penyumbang Khas', 'h2')
+    assert((await page.title()) === 'Penyumbang · Mushaf Hifz', 'document title')
+    assert((await page.locator('ol.contributors li').count()) === 5, '5 names')
+    assert((await page.locator('ol.contributors li').first().innerText()) === 'Hasnah binti Ibrahim', 'first name')
+    await go(page, '/')
+    await page.locator('footer a[href="/contributor"]').click()
+    await page.waitForSelector('.contributors')
+    assert(page.url().endsWith('/contributor'), 'footer link navigates')
+    await ctx.close()
   })
 
   // =============================== screenshots ===============================

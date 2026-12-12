@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useT } from '../i18n/I18nContext.jsx'
 
 export default function Footer() {
@@ -14,6 +15,7 @@ export default function Footer() {
       <p className="muted small">
         {t('footer.translations')}
       </p>
+      <p><Link to="/contributor">{t('title.contributor')}</Link></p>
     </footer>
   )
 }
