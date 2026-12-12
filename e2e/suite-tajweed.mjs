@@ -85,6 +85,38 @@ export default async function run() {
     }
   })
 
+  await check('tajweed: tapping a coloured letter opens ONE rule popover (name + one-line hint, on screen at 375px) that Escape / outside tap / close button dismiss, and still plays the word', async () => {
+    const { page, ctx } = await newPage({ width: 375, height: 740, settings: { tajweed: true } })
+    const seen = watch(page)
+    await go(page, '/surah/2')
+    await page.waitForSelector('#a-2-5 .tj', { state: 'attached' })
+    await page.locator('#a-2-5').scrollIntoViewIfNeeded()
+    const pop = page.locator('.tj-pop')
+    assert(await pop.count() === 0, 'closed until a tap')
+    const tap = (sel) => page.locator(sel).first().click()
+    await tap('#a-2-5 .w .tj')
+    await pop.waitFor()
+    const rule = await pop.locator('.tj-name b').innerText()
+    assert(rule.length > 2 && (await pop.locator('.tj-name small').innerText()).length > 10, 'rule name + hint: ' + rule)
+    assert((await pop.getAttribute('aria-label')) === rule && (await pop.getAttribute('role')) === 'dialog', 'dialog labelled with the rule')
+    const box = await pop.boundingBox()
+    const vp = page.viewportSize()
+    assert(box.x >= 0 && box.x + box.width <= vp.width, 'inside the 375px width: ' + JSON.stringify(box))
+    await poll(() => seen.wbw.length > 0, { timeout: 8000, what: 'the tap still requests the word clip' })
+    await tap('#a-2-6 .tj') // another coloured span: the popover moves, never two at once
+    await page.waitForTimeout(150)
+    assert(await pop.count() === 1, 'one popover at a time')
+    await page.keyboard.press('Escape')
+    assert(await pop.count() === 0, 'Escape closes')
+    await tap('#a-2-5 .w .tj'); await pop.waitFor()
+    await page.mouse.click(5, 400)
+    await poll(async () => (await pop.count()) === 0, { timeout: 3000, what: 'outside tap to close' })
+    await tap('#a-2-5 .w .tj'); await pop.waitFor()
+    await pop.getByRole('button', { name: 'Tutup' }).click()
+    assert(await pop.count() === 0, 'close button closes')
+    await ctx.close()
+  })
+
   await check('tajweed: no horizontal overflow at 360 / 375px with colours on and the legend open (verse + mushaf, both fonts)', async () => {
     const bad = []
     for (const width of [360, 375]) for (const [font, view, path] of [['uthmani', 'verse', '/surah/67'], ['uthmani', 'mushaf', '/surah/2/282'], ['amiri', 'verse', '/surah/2/282']]) {

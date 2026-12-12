@@ -142,3 +142,26 @@ export function sliceByRanges(text, from, to, ranges) {
   if (at < to) out.push({ text: text.slice(at, to), code: null })
   return out
 }
+
+/** The coloured span a tap landed on, as { code, rect } (rect = viewport box of the span), or null. Spans carry `data-tj` = rule code. */
+export function tajweedTapped(target) {
+  const el = target?.closest?.('[data-tj]')
+  const code = el ? Number(el.dataset.tj) : NaN
+  return TAJWEED_RULES[code] ? { code, rect: el.getBoundingClientRect() } : null
+}
+
+const POP_GAP = 6
+const POP_MARGIN = 8
+
+/**
+ * Where to put a w x h popover that points at `rect` (viewport box): centred under it, flipped above when it would not fit
+ * below, and kept inside the viewport horizontally. Returns document coordinates (it scrolls with the text it explains).
+ * `vp` = { w, h, bottom } visible width / height and the height taken by a fixed bar at the bottom; `scroll` = { x, y }.
+ */
+export function popoverPos(rect, { w, h }, vp, scroll) {
+  const left = Math.min(Math.max(rect.left + rect.width / 2 - w / 2, POP_MARGIN), Math.max(POP_MARGIN, vp.w - w - POP_MARGIN))
+  const below = rect.bottom + POP_GAP
+  const fitsBelow = below + h <= vp.h - vp.bottom - POP_MARGIN
+  const top = fitsBelow || rect.top - POP_GAP - h < POP_MARGIN ? below : rect.top - POP_GAP - h
+  return { left: left + scroll.x, top: top + scroll.y }
+}

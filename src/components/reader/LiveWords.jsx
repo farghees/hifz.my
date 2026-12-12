@@ -14,7 +14,7 @@ function Pieces({ pieces }) {
   if (pieces.length === 1 && pieces[0].code === null) return pieces[0].text
   return pieces.map((p, i) => (p.code === null
     ? <Fragment key={i}>{p.text}</Fragment>
-    : <span key={i} className={`tj tj-${p.code}`} title={t(`tajweed.rule.${TAJWEED_RULES[p.code].key}.label`)}>{p.text}</span>))
+    : <span key={i} className={`tj tj-${p.code}`} data-tj={p.code} title={t(`tajweed.rule.${TAJWEED_RULES[p.code].key}.label`)}>{p.text}</span>))
 }
 
 /** word index (1-based) of the clip sounding in verse s:n, else 0. Only the ayah that owns the word re-renders when it changes. */

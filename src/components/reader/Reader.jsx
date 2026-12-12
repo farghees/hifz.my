@@ -9,6 +9,7 @@ import { useT } from '../../i18n/I18nContext.jsx'
 import { useTajweed } from '../../hooks/useTajweed.js'
 import { useWordAudio } from '../../hooks/useWordAudio.js'
 import { hasInRanges } from '../../lib/ranges.js'
+import { tajweedTapped } from '../../lib/tajweed.js'
 import { formatCopy } from '../../lib/text.js'
 import { useToast } from '../Toast.jsx'
 import Ayah from './Ayah.jsx'
@@ -18,6 +19,7 @@ import MushafFlow from './MushafFlow.jsx'
 import ReaderPager from './ReaderPager.jsx'
 import ReaderToolbar from './ReaderToolbar.jsx'
 import TajweedLegend from './TajweedLegend.jsx'
+import TajweedPopover from './TajweedPopover.jsx'
 import SurahHeading, { Bismillah } from './SurahHeading.jsx'
 
 /**
@@ -35,6 +37,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
   const toast = useToast()
   const listRef = useRef(null)
   const [excerpt, setExcerpt] = useState(null) // { ch, n } while the "Save excerpt" dialog is open
+  const [tip, setTip] = useState(null) // { code, rect } while the tajweed-rule popover is open
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const ready = status === 'ok' && blocks.length > 0
@@ -85,10 +88,14 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
     },
   }), [playAyah, repeatAyah, bookmark, memorise, byKey, chapters, toast, t])
   const closeExcerpt = useMemo(() => () => setExcerpt(null), [])
+  const closeTip = useCallback(() => setTip(null), [])
+  useEffect(() => { setTip(null) }, [settings.tajweed, settings.view, kind, id]) // the text it points at is gone
 
   // Tap-to-hear: ONE delegated click handler for the whole list (a word span carries data-w = its 1-based index; its ayah carries
   // data-s / data-n). Ignored while text is being selected, so copying Arabic still works.
   const onBodyClick = useCallback((e) => {
+    // A tap on a tajweed-coloured letter also opens its rule popover; the tap-to-hear / play-ayah behaviour below is unchanged.
+    if (settingsRef.current.tajweed && !window.getSelection?.()?.toString()) setTip(tajweedTapped(e.target))
     if (!settingsRef.current.wordAudio) return
     const word = e.target.closest?.('[data-w]')
     if (!word || window.getSelection?.()?.toString()) return
@@ -145,6 +152,7 @@ export default function Reader({ kind, id, ranges, target, header, pager }) {
       )}
       {pager && <ReaderPager {...pager} />}
       <ExcerptDialog target={excerpt} onClose={closeExcerpt} />
+      {tip && <TajweedPopover tip={tip} onClose={closeTip} />}
     </div>
   )
 }
