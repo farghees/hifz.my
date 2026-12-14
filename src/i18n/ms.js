@@ -335,7 +335,7 @@ export default {
   'media.albumPlaylist': 'Senarai Main · Mushaf Hifz',
 
   // ---- tajweed legend
-  'tajweed.next': 'Ayat seterusnya · {n}', // build flag VITE_TAJWID_PREVIEW
+  'tajweed.current': 'Tajwid · ayat {n}', // build flag VITE_TAJWID_PREVIEW
   'tajweed.legend': 'Petunjuk warna tajwid',
   'tajweed.group.silent': 'Tidak dibaca',
   'tajweed.group.mad': 'Mad (bacaan panjang)',

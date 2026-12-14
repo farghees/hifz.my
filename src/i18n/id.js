@@ -335,7 +335,7 @@ export default {
   'media.albumPlaylist': 'Daftar Putar · Mushaf Hifz',
 
   // ---- tajweed legend
-  'tajweed.next': 'Ayat berikutnya · {n}', // build flag VITE_TAJWID_PREVIEW
+  'tajweed.current': 'Tajwid · ayat {n}', // build flag VITE_TAJWID_PREVIEW
   'tajweed.legend': 'Petunjuk warna tajwid',
   'tajweed.group.silent': 'Tidak dibaca',
   'tajweed.group.mad': 'Mad (bacaan panjang)',
